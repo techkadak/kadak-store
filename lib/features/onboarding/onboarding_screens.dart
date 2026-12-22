@@ -12,29 +12,39 @@ import '../../shared/providers/app_providers.dart';
 import '../../shared/widgets/buttons/kadak_buttons.dart';
 import '../../shared/widgets/cards/kadak_cards.dart';
 
-/// K logo — reference wala green K rounded square mein.
+/// Kadak Store logo — Rohit ka bheja hua asal logo har jagah
+/// (header, splash, welcome, auth). Asset na mile toh K fallback.
 class KadakLogo extends StatelessWidget {
   const KadakLogo({super.key, this.size = 46});
   final double size;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      width: size,
-      height: size,
-      alignment: Alignment.center,
-      decoration: BoxDecoration(
-        color: const Color(0xFF0B1408),
-        borderRadius: BorderRadius.circular(size * 0.26),
-        border: Border.all(color: const Color(0xFFB6FF00), width: 1.6),
-      ),
-      child: Text(
-        'K',
-        style: TextStyle(
-          color: const Color(0xFFB6FF00),
-          fontSize: size * 0.58,
-          fontWeight: FontWeight.w900,
-          fontStyle: FontStyle.italic,
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(size * 0.26),
+      child: Image.asset(
+        KadakAssets.logo,
+        width: size,
+        height: size,
+        fit: BoxFit.cover,
+        errorBuilder: (_, _, _) => Container(
+          width: size,
+          height: size,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: const Color(0xFF0B1408),
+            borderRadius: BorderRadius.circular(size * 0.26),
+            border: Border.all(color: const Color(0xFFB6FF00), width: 1.6),
+          ),
+          child: Text(
+            'K',
+            style: TextStyle(
+              color: const Color(0xFFB6FF00),
+              fontSize: size * 0.58,
+              fontWeight: FontWeight.w900,
+              fontStyle: FontStyle.italic,
+            ),
+          ),
         ),
       ),
     );
@@ -178,6 +188,14 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
                     ),
                   ),
                 ),
+                Opacity(
+                  opacity: 0.32 * glow,
+                  child: Image.asset(
+                    KadakAssets.animeBackground,
+                    fit: BoxFit.cover,
+                    errorBuilder: (_, _, _) => const SizedBox.shrink(),
+                  ),
+                ),
                 CustomPaint(
                   painter: _ParticlesPainter(particles, tokens.accent),
                 ),
@@ -210,10 +228,19 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
                         opacity: mascot,
                         child: Transform.translate(
                           offset: Offset(0, 14 * (1 - mascot)),
-                          child: Icon(
-                            Icons.workspace_premium,
-                            size: 34,
-                            color: tokens.warning,
+                          child: ClipRRect(
+                            borderRadius: BorderRadius.circular(18),
+                            child: Image.asset(
+                              KadakAssets.updateRobot,
+                              width: 56,
+                              height: 56,
+                              fit: BoxFit.cover,
+                              errorBuilder: (_, _, _) => Icon(
+                                Icons.workspace_premium,
+                                size: 34,
+                                color: tokens.warning,
+                              ),
+                            ),
                           ),
                         ),
                       ),
@@ -337,7 +364,25 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen>
                         const Spacer(),
                         fade(
                           'mascot',
-                          const Center(child: KadakLogo(size: 116)),
+                          Center(
+                            child: Stack(
+                              alignment: Alignment.bottomRight,
+                              children: [
+                                ClipRRect(
+                                  borderRadius: BorderRadius.circular(28),
+                                  child: Image.asset(
+                                    KadakAssets.character(1),
+                                    width: 168,
+                                    height: 210,
+                                    fit: BoxFit.cover,
+                                    errorBuilder: (_, _, _) =>
+                                        const KadakLogo(size: 116),
+                                  ),
+                                ),
+                                const KadakLogo(size: 64),
+                              ],
+                            ),
+                          ),
                         ),
                         const SizedBox(height: 30),
                         fade(
@@ -385,8 +430,9 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen>
 }
 
 class _TourPage {
-  const _TourPage(this.icon, this.heading, this.description);
+  const _TourPage(this.icon, this.heading, this.description, this.image);
   final IconData icon;
+  final String image;
   final String heading;
   final String description;
 }
@@ -396,26 +442,31 @@ const _tourPages = [
     Icons.explore,
     'Discover Amazing Apps',
     'Roz naye open-source Android apps explore karo, asal catalog se.',
+    'assets/characters/char-1.webp',
   ),
   _TourPage(
     Icons.new_releases,
     'Fresh Apps Every Day',
     'Daily Updates mein naye apps, NEW badge aur latest releases.',
+    'assets/characters/char-4.webp',
   ),
   _TourPage(
     Icons.leaderboard,
     "Find What's Trending",
     'Top Apps, rankings aur category leaderboards — asal signals se.',
+    'assets/characters/char-2.webp',
   ),
   _TourPage(
     Icons.download,
     'Download Apps Inside Kadak Store',
     'APK yahin download hoga, asal progress ke saath. Update bhi yahin.',
+    'assets/characters/char-3.webp',
   ),
   _TourPage(
     Icons.palette,
     'Make It Yours',
     '9 themes, fonts aur navigation styles — apne hisaab se sajao.',
+    'assets/characters/char-5.webp',
   ),
 ];
 
@@ -477,22 +528,59 @@ class _TourScreenState extends ConsumerState<TourScreen> {
                     return Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        Container(
-                          width: 148,
-                          height: 148,
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            gradient: LinearGradient(
-                              colors: [tokens.accent, tokens.accentSecondary],
-                            ),
-                            boxShadow: [
-                              BoxShadow(
-                                color: tokens.accent.withValues(alpha: 0.35),
-                                blurRadius: 34,
+                        Stack(
+                          alignment: Alignment.bottomRight,
+                          children: [
+                            Container(
+                              decoration: BoxDecoration(
+                                borderRadius: BorderRadius.circular(30),
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: tokens.accent.withValues(
+                                      alpha: 0.35,
+                                    ),
+                                    blurRadius: 34,
+                                  ),
+                                ],
                               ),
-                            ],
-                          ),
-                          child: Icon(page.icon, size: 68, color: Colors.white),
+                              child: ClipRRect(
+                                borderRadius: BorderRadius.circular(30),
+                                child: Image.asset(
+                                  page.image,
+                                  width: 190,
+                                  height: 238,
+                                  fit: BoxFit.cover,
+                                  errorBuilder: (_, _, _) => Container(
+                                    width: 190,
+                                    height: 238,
+                                    color: tokens.surface,
+                                    child: Icon(
+                                      page.icon,
+                                      size: 68,
+                                      color: tokens.accent,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                            Container(
+                              padding: const EdgeInsets.all(10),
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                gradient: LinearGradient(
+                                  colors: [
+                                    tokens.accent,
+                                    tokens.accentSecondary,
+                                  ],
+                                ),
+                              ),
+                              child: Icon(
+                                page.icon,
+                                size: 26,
+                                color: Colors.white,
+                              ),
+                            ),
+                          ],
                         ),
                         const SizedBox(height: 34),
                         Text(
@@ -647,6 +735,17 @@ class _SocialScreenState extends ConsumerState<SocialScreen>
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(16),
+                        child: Image.asset(
+                          KadakAssets.followInstagram,
+                          height: 110,
+                          width: double.infinity,
+                          fit: BoxFit.cover,
+                          errorBuilder: (_, _, _) => const SizedBox.shrink(),
+                        ),
+                      ),
+                      const SizedBox(height: 14),
                       Row(
                         children: [
                           Icon(
@@ -689,6 +788,17 @@ class _SocialScreenState extends ConsumerState<SocialScreen>
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(16),
+                        child: Image.asset(
+                          KadakAssets.subscribeYoutube,
+                          height: 110,
+                          width: double.infinity,
+                          fit: BoxFit.cover,
+                          errorBuilder: (_, _, _) => const SizedBox.shrink(),
+                        ),
+                      ),
+                      const SizedBox(height: 14),
                       Row(
                         children: [
                           const Icon(

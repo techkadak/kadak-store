@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../app/configuration/app_config.dart';
 import '../../design_system/tokens/kadak_tokens.dart';
 import '../../shared/providers/app_providers.dart';
 import '../../shared/widgets/buttons/kadak_buttons.dart';
@@ -48,81 +49,114 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
     final tokens = ref.watch(themeProvider);
     final text = Theme.of(context).textTheme;
     return Scaffold(
-      body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(KadakSpacing.screenInset),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              const Spacer(),
-              const Center(child: KadakLogo(size: 104)),
-              const SizedBox(height: 26),
-              Text(
-                'Welcome to Kadak Store',
-                textAlign: TextAlign.center,
-                style: text.headlineSmall?.copyWith(
-                  fontWeight: FontWeight.w900,
-                ),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                'Discover. Download. Explore. Your way.',
-                textAlign: TextAlign.center,
-                style: text.bodyLarge,
-              ),
-              const SizedBox(height: 30),
-              GlassCard(
-                tokens: tokens,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    PrimaryButton(
-                      label: 'Continue as Guest',
-                      tokens: tokens,
-                      icon: Icons.person_outline,
-                      loading: _busy,
-                      onPressed: _guest,
-                    ),
-                    const SizedBox(height: 12),
-                    SecondaryButton(
-                      label: 'Continue with Google',
-                      tokens: tokens,
-                      icon: Icons.g_mobiledata,
-                      onPressed: () => _firebaseNotConfigured('Google'),
-                    ),
-                    const SizedBox(height: 12),
-                    SecondaryButton(
-                      label: 'Sign in with Email',
-                      tokens: tokens,
-                      icon: Icons.mail_outline,
-                      onPressed: () => context.push('/auth/email'),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 16),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
+      body: Stack(
+        fit: StackFit.expand,
+        children: [
+          Opacity(
+            opacity: 0.28,
+            child: Image.asset(
+              KadakAssets.animeBackground,
+              fit: BoxFit.cover,
+              errorBuilder: (_, _, _) => const SizedBox.expand(),
+            ),
+          ),
+          SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.all(KadakSpacing.screenInset),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  TextButton(
-                    onPressed: () => context.push('/auth/email?mode=create'),
-                    child: const Text('Create Account'),
+                  const Spacer(),
+                  Center(
+                    child: Stack(
+                      alignment: Alignment.bottomRight,
+                      children: [
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(26),
+                          child: Image.asset(
+                            KadakAssets.character(4),
+                            width: 132,
+                            height: 165,
+                            fit: BoxFit.cover,
+                            errorBuilder: (_, _, _) =>
+                                const KadakLogo(size: 104),
+                          ),
+                        ),
+                        const KadakLogo(size: 58),
+                      ],
+                    ),
                   ),
-                  TextButton(
-                    onPressed: () => _firebaseNotConfigured('Forgot Password'),
-                    child: const Text('Forgot Password'),
+                  const SizedBox(height: 26),
+                  Text(
+                    'Welcome to Kadak Store',
+                    textAlign: TextAlign.center,
+                    style: text.headlineSmall?.copyWith(
+                      fontWeight: FontWeight.w900,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    'Discover. Download. Explore. Your way.',
+                    textAlign: TextAlign.center,
+                    style: text.bodyLarge,
+                  ),
+                  const SizedBox(height: 30),
+                  GlassCard(
+                    tokens: tokens,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        PrimaryButton(
+                          label: 'Continue as Guest',
+                          tokens: tokens,
+                          icon: Icons.person_outline,
+                          loading: _busy,
+                          onPressed: _guest,
+                        ),
+                        const SizedBox(height: 12),
+                        SecondaryButton(
+                          label: 'Continue with Google',
+                          tokens: tokens,
+                          icon: Icons.g_mobiledata,
+                          onPressed: () => _firebaseNotConfigured('Google'),
+                        ),
+                        const SizedBox(height: 12),
+                        SecondaryButton(
+                          label: 'Sign in with Email',
+                          tokens: tokens,
+                          icon: Icons.mail_outline,
+                          onPressed: () => context.push('/auth/email'),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      TextButton(
+                        onPressed: () =>
+                            context.push('/auth/email?mode=create'),
+                        child: const Text('Create Account'),
+                      ),
+                      TextButton(
+                        onPressed: () =>
+                            _firebaseNotConfigured('Forgot Password'),
+                        child: const Text('Forgot Password'),
+                      ),
+                    ],
+                  ),
+                  const Spacer(),
+                  Text(
+                    'Aage badhne par Terms aur Privacy Policy manzoor hai.',
+                    textAlign: TextAlign.center,
+                    style: text.bodySmall,
                   ),
                 ],
               ),
-              const Spacer(),
-              Text(
-                'Aage badhne par Terms aur Privacy Policy manzoor hai.',
-                textAlign: TextAlign.center,
-                style: text.bodySmall,
-              ),
-            ],
+            ),
           ),
-        ),
+        ],
       ),
     );
   }

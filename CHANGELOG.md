@@ -1,5 +1,14 @@
 # Changelog
 
+## 4.3.0 — Asal logo aur artwork
+
+- 👑 Rohit ka Kadak Store logo — app icon, splash, header aur login par
+- 🖼️ Home hero, Today's App aur member card par asal artwork
+- 🤖 Welcome, tour aur login par mascot characters
+- 🎨 Themes preview mein asal background photos
+- 🌌 Wallpaper Backgrounds — 12 wallpapers, preview aur favourite
+- 📸 Instagram-YouTube card par asal follow/subscribe photos
+
 ## 4.2.0 — Pink Kadak Store, splash aur download manager
 
 - 💗 Naya pink-magenta look, photo wale design hisaab se

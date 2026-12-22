@@ -24,6 +24,11 @@ class Preferences {
   Future<void> setBookmarks(Set<String> slugs) =>
       _prefs.setStringList('bookmarks', slugs.toList());
 
+  Set<String> get wallpaperFavourites =>
+      (_prefs.getStringList('wallpaperFavourites') ?? const []).toSet();
+  Future<void> setWallpaperFavourites(Set<String> items) =>
+      _prefs.setStringList('wallpaperFavourites', items.toList());
+
   List<String> get recentSearches =>
       _prefs.getStringList('recentSearches') ?? const [];
   Future<void> setRecentSearches(List<String> searches) =>

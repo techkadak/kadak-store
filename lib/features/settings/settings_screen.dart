@@ -37,6 +37,17 @@ class SettingsScreen extends ConsumerWidget {
               style: text.headlineSmall?.copyWith(fontWeight: FontWeight.w900),
             ),
             SettingsSection(title: 'Account', tokens: tokens),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(20),
+              child: Image.asset(
+                KadakAssets.member(1),
+                height: 104,
+                width: double.infinity,
+                fit: BoxFit.cover,
+                errorBuilder: (_, _, _) => const SizedBox.shrink(),
+              ),
+            ),
+            const SizedBox(height: 10),
             GlassCard(
               tokens: tokens,
               child: Row(
@@ -106,6 +117,13 @@ class SettingsScreen extends ConsumerWidget {
               icon: Icons.palette_outlined,
               tokens: tokens,
               onTap: () => context.push('/themes'),
+            ),
+            SettingsNavTile(
+              title: 'Wallpaper Backgrounds',
+              subtitle: '12 anime aur abstract wallpapers',
+              icon: Icons.wallpaper_outlined,
+              tokens: tokens,
+              onTap: () => context.push('/wallpapers'),
             ),
             Text('Font', style: text.titleMedium),
             const SizedBox(height: 8),
@@ -333,13 +351,39 @@ class ThemesScreen extends ConsumerWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Container(
-                      height: 54,
-                      decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          colors: [theme.accent, theme.accentSecondary],
-                        ),
-                        borderRadius: BorderRadius.circular(14),
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(14),
+                      child: Stack(
+                        children: [
+                          Image.asset(
+                            KadakAssets.themeBackground(i + 1),
+                            height: 74,
+                            width: double.infinity,
+                            fit: BoxFit.cover,
+                            errorBuilder: (_, _, _) => Container(
+                              height: 74,
+                              decoration: BoxDecoration(
+                                gradient: LinearGradient(
+                                  colors: [theme.accent, theme.accentSecondary],
+                                ),
+                              ),
+                            ),
+                          ),
+                          Positioned.fill(
+                            child: DecoratedBox(
+                              decoration: BoxDecoration(
+                                gradient: LinearGradient(
+                                  begin: Alignment.topCenter,
+                                  end: Alignment.bottomCenter,
+                                  colors: [
+                                    Colors.transparent,
+                                    theme.accent.withValues(alpha: 0.45),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                     const SizedBox(height: 12),

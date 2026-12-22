@@ -1,5 +1,8 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:kadak_store/app/configuration/app_config.dart';
 import 'package:kadak_store/core/animations/animations.dart';
 import 'package:kadak_store/design_system/themes/kadak_themes.dart';
 import 'package:kadak_store/features/downloads/download_manager.dart';
@@ -31,6 +34,26 @@ CatalogApp _app(
 );
 
 void main() {
+  test('Logo aur artwork assets asal file mein hain', () {
+    final assets = [
+      KadakAssets.logo,
+      KadakAssets.followInstagram,
+      KadakAssets.subscribeYoutube,
+      KadakAssets.hero,
+      KadakAssets.animeBackground,
+      KadakAssets.emptyState,
+      KadakAssets.updateRobot,
+      for (var i = 1; i <= 7; i++) KadakAssets.character(i),
+      for (var i = 1; i <= 9; i++) KadakAssets.themeBackground(i),
+      for (var i = 1; i <= 12; i++) KadakAssets.wallpaper(i),
+      for (var i = 1; i <= 3; i++) KadakAssets.member(i),
+    ];
+    for (final asset in assets) {
+      expect(File(asset).existsSync(), isTrue, reason: asset);
+      expect(File(asset).lengthSync(), greaterThan(1000), reason: asset);
+    }
+  });
+
   test('9 themes, Kadak Pink default pink/magenta hai', () {
     expect(KadakThemes.all.length, 9);
     final def = KadakThemes.byId('neon-dark');

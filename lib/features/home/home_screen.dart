@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../app/configuration/app_config.dart';
 import '../../core/utilities/format.dart';
 import '../../design_system/components/state_views.dart';
 import '../../design_system/tokens/kadak_tokens.dart';
@@ -127,6 +128,44 @@ class _HomeBody extends StatelessWidget {
           const SizedBox(height: 22),
           _TodaysAppCard(app: pick, tokens: tokens),
         ],
+        const SizedBox(height: 24),
+        KadakSectionHeader(
+          title: 'Wallpaper Backgrounds',
+          subtitle: 'Anime aur abstract wallpapers',
+          icon: Icons.wallpaper,
+          tokens: tokens,
+          onViewAll: () => context.push('/wallpapers'),
+        ),
+        const SizedBox(height: 12),
+        SizedBox(
+          height: 168,
+          child: ListView.separated(
+            scrollDirection: Axis.horizontal,
+            itemCount: 12,
+            separatorBuilder: (_, _) => const SizedBox(width: 10),
+            itemBuilder: (context, i) => Material(
+              color: Colors.transparent,
+              child: InkWell(
+                onTap: () => context.push('/wallpapers'),
+                borderRadius: BorderRadius.circular(18),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(18),
+                  child: Image.asset(
+                    KadakAssets.wallpaper(i + 1),
+                    width: 96,
+                    height: 168,
+                    fit: BoxFit.cover,
+                    errorBuilder: (_, _, _) => Container(
+                      width: 96,
+                      height: 168,
+                      color: tokens.surface,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
         const SizedBox(height: 24),
         KadakSectionHeader(
           title: 'Daily Updates',
@@ -341,63 +380,87 @@ class _HeroCarouselState extends State<_HeroCarousel> {
                     child: Container(
                       decoration: BoxDecoration(
                         borderRadius: BorderRadius.circular(24),
-                        gradient: LinearGradient(
-                          begin: Alignment.topLeft,
-                          end: Alignment.bottomRight,
-                          colors: [
-                            tokens.accentSecondary.withValues(alpha: 0.85),
-                            const Color(0xFF2A0A1E),
-                            tokens.background,
-                          ],
-                        ),
                         border: Border.all(
                           color: tokens.accent.withValues(alpha: 0.55),
                         ),
                       ),
-                      padding: const EdgeInsets.all(20),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
+                      clipBehavior: Clip.antiAlias,
+                      child: Stack(
+                        fit: StackFit.expand,
                         children: [
-                          Row(
-                            children: [
-                              AppIcon(app: app, tokens: tokens, size: 52),
-                              const SizedBox(width: 12),
-                              Expanded(
-                                child: Text(
-                                  app.name,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(
-                                    color: Colors.white,
-                                    fontSize: 17,
-                                    fontWeight: FontWeight.w800,
-                                  ),
-                                ),
-                              ),
-                              if (app.trending)
-                                KadakBadge(
-                                  label: 'TRENDING',
-                                  tokens: tokens,
-                                  filled: true,
-                                ),
-                            ],
+                          Image.asset(
+                            const [
+                              KadakAssets.hero,
+                              KadakAssets.animeBackground,
+                              KadakAssets.liquidGlass,
+                            ][i % 3],
+                            fit: BoxFit.cover,
+                            alignment: Alignment.topCenter,
+                            errorBuilder: (_, _, _) => const SizedBox.expand(),
                           ),
-                          const Spacer(),
-                          const Text(
-                            'Daily Best\nAndroid Apps',
-                            style: TextStyle(
-                              color: Colors.white,
-                              fontSize: 31,
-                              height: 1.08,
-                              fontWeight: FontWeight.w900,
+                          DecoratedBox(
+                            decoration: BoxDecoration(
+                              gradient: LinearGradient(
+                                begin: Alignment.topCenter,
+                                end: Alignment.bottomCenter,
+                                colors: [
+                                  Colors.black.withValues(alpha: 0.25),
+                                  const Color(
+                                    0xFF2A0A1E,
+                                  ).withValues(alpha: 0.72),
+                                  tokens.background.withValues(alpha: 0.94),
+                                ],
+                              ),
                             ),
                           ),
-                          const SizedBox(height: 6),
-                          Text(
-                            'Discover · Download · Explore',
-                            style: TextStyle(
-                              color: Colors.white.withValues(alpha: 0.82),
-                              fontSize: 14,
+                          Padding(
+                            padding: const EdgeInsets.all(20),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
+                                  children: [
+                                    AppIcon(app: app, tokens: tokens, size: 52),
+                                    const SizedBox(width: 12),
+                                    Expanded(
+                                      child: Text(
+                                        app.name,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: const TextStyle(
+                                          color: Colors.white,
+                                          fontSize: 17,
+                                          fontWeight: FontWeight.w800,
+                                        ),
+                                      ),
+                                    ),
+                                    if (app.trending)
+                                      KadakBadge(
+                                        label: 'TRENDING',
+                                        tokens: tokens,
+                                        filled: true,
+                                      ),
+                                  ],
+                                ),
+                                const Spacer(),
+                                const Text(
+                                  'Daily Best\nAndroid Apps',
+                                  style: TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 31,
+                                    height: 1.08,
+                                    fontWeight: FontWeight.w900,
+                                  ),
+                                ),
+                                const SizedBox(height: 6),
+                                Text(
+                                  'Discover · Download · Explore',
+                                  style: TextStyle(
+                                    color: Colors.white.withValues(alpha: 0.82),
+                                    fontSize: 14,
+                                  ),
+                                ),
+                              ],
                             ),
                           ),
                         ],
@@ -522,67 +585,86 @@ class _TodaysAppCard extends StatelessWidget {
         child: Container(
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(24),
-            gradient: LinearGradient(
-              colors: [
-                tokens.accentSecondary.withValues(alpha: 0.75),
-                tokens.accent.withValues(alpha: 0.55),
-                tokens.surface,
-              ],
-            ),
             border: Border.all(color: tokens.accent.withValues(alpha: 0.5)),
           ),
-          padding: const EdgeInsets.all(18),
-          child: Row(
+          clipBehavior: Clip.antiAlias,
+          child: Stack(
             children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Row(
-                      children: [
-                        Icon(
-                          Icons.workspace_premium,
-                          size: 19,
-                          color: tokens.warning,
-                        ),
-                        const SizedBox(width: 6),
-                        Text(
-                          "Today's App",
-                          style: TextStyle(
-                            color: tokens.warning,
-                            fontWeight: FontWeight.w800,
-                            fontSize: 14,
-                          ),
-                        ),
+              Positioned.fill(
+                child: Image.asset(
+                  KadakAssets.memberCard,
+                  fit: BoxFit.cover,
+                  errorBuilder: (_, _, _) => const SizedBox.expand(),
+                ),
+              ),
+              Positioned.fill(
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      colors: [
+                        Colors.black.withValues(alpha: 0.72),
+                        tokens.accentSecondary.withValues(alpha: 0.45),
                       ],
                     ),
-                    const SizedBox(height: 8),
-                    Text(
-                      app.name,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 20,
-                        fontWeight: FontWeight.w900,
+                  ),
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.all(18),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Row(
+                            children: [
+                              Icon(
+                                Icons.workspace_premium,
+                                size: 19,
+                                color: tokens.warning,
+                              ),
+                              const SizedBox(width: 6),
+                              Text(
+                                "Today's App",
+                                style: TextStyle(
+                                  color: tokens.warning,
+                                  fontWeight: FontWeight.w800,
+                                  fontSize: 14,
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 8),
+                          Text(
+                            app.name,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 20,
+                              fontWeight: FontWeight.w900,
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            app.tag.isEmpty ? app.category : app.tag,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              color: Colors.white.withValues(alpha: 0.85),
+                            ),
+                          ),
+                        ],
                       ),
                     ),
-                    const SizedBox(height: 4),
-                    Text(
-                      app.tag.isEmpty ? app.category : app.tag,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        color: Colors.white.withValues(alpha: 0.85),
-                      ),
-                    ),
+                    AppIcon(app: app, tokens: tokens, size: 72),
+                    const SizedBox(width: 6),
+                    const Icon(Icons.chevron_right, color: Colors.white),
                   ],
                 ),
               ),
-              AppIcon(app: app, tokens: tokens, size: 72),
-              const SizedBox(width: 6),
-              const Icon(Icons.chevron_right, color: Colors.white),
             ],
           ),
         ),

@@ -21,3 +21,26 @@ class AppConfig {
   static const telegramUrl = 'https://t.me/techkadak';
   static const githubUrl = 'https://github.com/techkadak/kadak-store';
 }
+
+/// Bundled artwork — Rohit ka logo + faceless original robot/abstract art.
+/// Rohit ki photo repo/app mein nahi hai.
+abstract final class KadakAssets {
+  static const logo = 'assets/brand/kadak-store-logo.png';
+  static const followInstagram = 'assets/brand/follow-instagram.png';
+  static const subscribeYoutube = 'assets/brand/subscribe-youtube.png';
+  static const hero = 'assets/artwork/hero.webp';
+  static const animeBackground = 'assets/artwork/anime-background.webp';
+  static const liquidGlass = 'assets/artwork/liquid-glass.webp';
+  static const emptyState = 'assets/artwork/empty-state.webp';
+  static const updateRobot = 'assets/artwork/update-robot.webp';
+  static const browserCleaner = 'assets/artwork/browser-cleaner.webp';
+  static const memberCard = 'assets/artwork/member-card.webp';
+
+  static String character(int n) => 'assets/characters/char-$n.webp';
+  static String themeBackground(int n) =>
+      'assets/themes/bg-${n.toString().padLeft(2, '0')}.webp';
+  static String wallpaper(int n) =>
+      'assets/wallpapers/wall-${n.toString().padLeft(2, '0')}.webp';
+  static String member(int n) =>
+      'assets/member/card-${n.toString().padLeft(2, '0')}.webp';
+}

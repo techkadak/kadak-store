@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../app/configuration/app_config.dart';
 import '../tokens/kadak_tokens.dart';
 
 class SectionHeader extends StatelessWidget {
@@ -63,7 +64,20 @@ class EmptyState extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.inbox_outlined, size: 48, color: tokens.textMuted),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(22),
+              child: Image.asset(
+                KadakAssets.emptyState,
+                width: 132,
+                height: 132,
+                fit: BoxFit.cover,
+                errorBuilder: (_, _, _) => Icon(
+                  Icons.inbox_outlined,
+                  size: 48,
+                  color: tokens.textMuted,
+                ),
+              ),
+            ),
             const SizedBox(height: KadakSpacing.md),
             Text(title, style: text.titleMedium, textAlign: TextAlign.center),
             const SizedBox(height: KadakSpacing.sm),
