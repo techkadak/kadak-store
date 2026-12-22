@@ -11,7 +11,8 @@ class AppConfig {
 
   static const production = AppConfig(
     environment: AppEnvironment.production,
-    catalogUrl: 'https://raw.githubusercontent.com/techkadak/kadakstore-oss/main/catalog/app-catalog.json',
+    catalogUrl:
+        'https://raw.githubusercontent.com/techkadak/kadakstore-oss/main/catalog/app-catalog.json',
   );
 
   static const websiteUrl = 'https://techkadak.github.io/';
