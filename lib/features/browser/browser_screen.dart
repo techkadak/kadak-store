@@ -97,7 +97,7 @@ class _BrowserScreenState extends ConsumerState<BrowserScreen> {
                 onWebViewCreated: (c) => _controller = c,
                 onProgressChanged: (_, progress) =>
                     setState(() => _progress = progress / 100),
-                onUpdateVisitedHistory: (_, url, __) {
+                onUpdateVisitedHistory: (_, url, _) {
                   if (url != null) _addressController.text = url.toString();
                 },
               ),

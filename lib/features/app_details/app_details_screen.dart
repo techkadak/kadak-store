@@ -24,7 +24,7 @@ class AppDetailsScreen extends ConsumerWidget {
       appBar: AppBar(title: const Text('App Details')),
       body: catalogAsync.when(
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (_, __) => EmptyState(
+        error: (_, _) => EmptyState(
           tokens: tokens,
           title: 'Catalog nahi aaya',
           message: 'Internet check karke dobara try karo.',

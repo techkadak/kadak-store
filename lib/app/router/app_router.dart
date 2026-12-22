@@ -16,14 +16,14 @@ final appRouter = GoRouter(
     ShellRoute(
       builder: (context, state, child) => _Shell(child: child),
       routes: [
-        GoRoute(path: '/apps', builder: (_, __) => const HomeScreen()),
+        GoRoute(path: '/apps', builder: (_, _) => const HomeScreen()),
         GoRoute(
           path: '/categories',
-          builder: (_, __) => const CategoriesScreen(),
+          builder: (_, _) => const CategoriesScreen(),
         ),
-        GoRoute(path: '/browser', builder: (_, __) => const BrowserScreen()),
-        GoRoute(path: '/cleaner', builder: (_, __) => const CleanerScreen()),
-        GoRoute(path: '/more', builder: (_, __) => const MoreScreen()),
+        GoRoute(path: '/browser', builder: (_, _) => const BrowserScreen()),
+        GoRoute(path: '/cleaner', builder: (_, _) => const CleanerScreen()),
+        GoRoute(path: '/more', builder: (_, _) => const MoreScreen()),
       ],
     ),
     GoRoute(

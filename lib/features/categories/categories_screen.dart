@@ -19,7 +19,7 @@ class CategoriesScreen extends ConsumerWidget {
       body: SafeArea(
         child: catalogAsync.when(
           loading: () => const Center(child: CircularProgressIndicator()),
-          error: (_, __) => EmptyState(
+          error: (_, _) => EmptyState(
             tokens: tokens,
             title: 'Catalog nahi aaya',
             message: 'Internet check karke dobara try karo.',

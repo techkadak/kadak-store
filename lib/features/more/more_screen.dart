@@ -67,7 +67,7 @@ class MoreScreen extends ConsumerWidget {
             const SizedBox(height: KadakSpacing.md),
             catalogAsync.when(
               loading: () => const Center(child: CircularProgressIndicator()),
-              error: (_, __) =>
+              error: (_, _) =>
                   Text('Catalog nahi aaya.', style: text.bodyMedium),
               data: (catalog) {
                 final saved = catalog.apps.where(

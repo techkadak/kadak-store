@@ -46,8 +46,8 @@ class AppIcon extends StatelessWidget {
             width: size,
             height: size,
             fit: BoxFit.cover,
-            placeholder: (_, __) => fallback,
-            errorWidget: (_, __, ___) => fallback,
+            placeholder: (_, _) => fallback,
+            errorWidget: (_, _, _) => fallback,
           );
     return ClipRRect(
       borderRadius: BorderRadius.circular(size * 0.28),
