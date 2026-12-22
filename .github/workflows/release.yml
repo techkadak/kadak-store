@@ -1,0 +1,136 @@
+name: Release
+
+# Signed release APK — sirf GitHub secrets wali nayi Kadak Store key se.
+# Secrets na hon toh build fail-closed hai, debug key kabhi nahi lagegi.
+# NOTE (2026-12-23): ye NAYI signing key hai. Purana KadakStore app
+# phone se uninstall karke hi ye build install hoga.
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    env:
+      ANDROID_HOME: /usr/local/lib/android/sdk
+      ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: gradle
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          accept-android-sdk-licenses: true
+          log-accepted-android-sdk-licenses: false
+          packages: >-
+            platform-tools
+            platforms;android-36
+            build-tools;36.0.0
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2.24.0
+        with:
+          channel: stable
+          flutter-version: '3.50.4'
+          cache: true
+
+      - name: Check signing secrets present
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          missing=0
+          for name in KEYSTORE_BASE64 KEYSTORE_PASSWORD KEY_ALIAS KEY_PASSWORD; do
+            if [ -z "${!name}" ]; then
+              echo "::error::Secret $name missing hai — release build roka gaya."
+              missing=1
+            fi
+          done
+          exit $missing
+
+      - name: Decode keystore
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+        run: |
+          echo "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/kadak-store-release.p12"
+          test -s "$RUNNER_TEMP/kadak-store-release.p12"
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Analyze
+        run: flutter analyze
+
+      - name: Test
+        run: flutter test
+
+      - name: Build signed release APK
+        env:
+          KADAK_KEYSTORE_PATH: ${{ runner.temp }}/kadak-store-release.p12
+          KADAK_KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KADAK_KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KADAK_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: flutter build apk --release
+
+      - name: Verify APK signing certificate
+        run: |
+          APKSIGNER="$ANDROID_HOME/build-tools/36.0.0/apksigner"
+          "$APKSIGNER" verify --print-certs \
+            build/app/outputs/flutter-apk/app-release.apk
+
+      - name: Prepare release files
+        id: files
+        run: |
+          if [ "$GITHUB_REF_TYPE" = "tag" ]; then
+            TAG="$GITHUB_REF_NAME"
+          else
+            VERSION="$(grep -E '^version:' pubspec.yaml | awk '{print $2}' | cut -d+ -f1)"
+            TAG="v$VERSION"
+          fi
+          APK="kadak-store-$TAG.apk"
+          cp build/app/outputs/flutter-apk/app-release.apk "$APK"
+          sha256sum "$APK" > "$APK.sha256"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "apk=$APK" >> "$GITHUB_OUTPUT"
+          ls -lh "$APK"
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.files.outputs.tag }}
+          APK: ${{ steps.files.outputs.apk }}
+        run: |
+          NOTES="Kadak Store $TAG — signed release APK.
+
+          Dhyaan do: ye nayi signing key wala build hai. Agar phone mein purana KadakStore hai, toh pehle use uninstall karo, phir ye APK install karo. Purane app ke upar direct update nahi hoga."
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "$APK" "$APK.sha256" --clobber
+          else
+            gh release create "$TAG" "$APK" "$APK.sha256" \
+              --title "Kadak Store $TAG" \
+              --notes "$NOTES" \
+              --target "$GITHUB_SHA"
+          fi
+
+      - name: Upload release APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: kadak-store-release-apk
+          path: ${{ steps.files.outputs.apk }}
+          if-no-files-found: error
