@@ -1,0 +1,22 @@
+# Secrets — kabhi commit nahi
+*.keystore
+*.jks
+key.properties
+.env
+.env.*
+!*.env.example
+google-services.json
+# Flutter / Dart
+.dart_tool/
+.packages
+build/
+.pub-cache/
+.flutter-plugins
+.flutter-plugins-dependencies
+# Android
+android/local.properties
+android/.gradle/
+*.iml
+.idea/
+# OS
+.DS_Store
