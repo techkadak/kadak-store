@@ -8,19 +8,19 @@ plugins {
 // Keystore ya password repo mein kabhi nahi. Secrets na hon toh
 // release build fail-closed hai — debug key se release nahi banta,
 // warna purane users ke upar update nahi hoga.
-val keystorePath = System.getenv("KADAK_KEYSTORE_PATH")?.trim()
-val keystorePassword = System.getenv("KADAK_KEYSTORE_PASSWORD")?.trim()
-val keyAlias = System.getenv("KADAK_KEY_ALIAS")?.trim()
+val signingStorePath = System.getenv("KADAK_KEYSTORE_PATH")?.trim()
+val signingStorePassword = System.getenv("KADAK_KEYSTORE_PASSWORD")?.trim()
+val signingKeyAlias = System.getenv("KADAK_KEY_ALIAS")?.trim()
 // PKCS12 keystore mein key password store password jaisa hi hota hai,
-// isliye KADAK_KEY_PASSWORD khali ho toh keystorePassword fallback hai.
-val keyPassword = System.getenv("KADAK_KEY_PASSWORD")
+// isliye KADAK_KEY_PASSWORD khali ho toh signingStorePassword fallback hai.
+val signingKeyPassword = System.getenv("KADAK_KEY_PASSWORD")
     ?.trim()
     ?.takeIf { it.isNotEmpty() }
-    ?: keystorePassword
-val hasReleaseSigning = !keystorePath.isNullOrBlank() &&
-    !keystorePassword.isNullOrBlank() &&
-    !keyAlias.isNullOrBlank() &&
-    !keyPassword.isNullOrBlank()
+    ?: signingStorePassword
+val hasReleaseSigning = !signingStorePath.isNullOrBlank() &&
+    !signingStorePassword.isNullOrBlank() &&
+    !signingKeyAlias.isNullOrBlank() &&
+    !signingKeyPassword.isNullOrBlank()
 val wantsRelease = gradle.startParameter.taskNames.any {
     it.contains("Release", ignoreCase = true)
 }
@@ -61,10 +61,10 @@ android {
     signingConfigs {
         if (hasReleaseSigning) {
             create("release") {
-                storeFile = file(keystorePath!!)
-                storePassword = keystorePassword
-                this.keyAlias = keyAlias
-                this.keyPassword = keyPassword
+                storeFile = file(signingStorePath!!)
+                storePassword = signingStorePassword
+                keyAlias = signingKeyAlias
+                keyPassword = signingKeyPassword
             }
         }
     }
