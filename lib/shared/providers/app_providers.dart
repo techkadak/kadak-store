@@ -4,6 +4,8 @@ import '../../core/network/catalog_api.dart';
 import '../../core/storage/preferences.dart';
 import '../../design_system/themes/kadak_themes.dart';
 import '../../design_system/tokens/kadak_tokens.dart';
+import '../../features/downloads/download_manager.dart';
+import '../../features/downloads/update_service.dart';
 import '../models/catalog_app.dart';
 
 final preferencesProvider = FutureProvider<Preferences>(
@@ -82,4 +84,145 @@ class BookmarksNotifier extends StateNotifier<Set<String>> {
 
 final bookmarksProvider = StateNotifierProvider<BookmarksNotifier, Set<String>>(
   (ref) => BookmarksNotifier(ref),
+);
+
+/// Settings state — sab asal persist, restart par wapas.
+class SettingsState {
+  const SettingsState({
+    this.reduceMotion = false,
+    this.animationIntensity = 1.0,
+    this.wifiOnlyDownloads = false,
+    this.downloadNotifications = true,
+    this.updateNotifications = true,
+  });
+
+  final bool reduceMotion;
+  final double animationIntensity;
+  final bool wifiOnlyDownloads;
+  final bool downloadNotifications;
+  final bool updateNotifications;
+
+  SettingsState copyWith({
+    bool? reduceMotion,
+    double? animationIntensity,
+    bool? wifiOnlyDownloads,
+    bool? downloadNotifications,
+    bool? updateNotifications,
+  }) => SettingsState(
+    reduceMotion: reduceMotion ?? this.reduceMotion,
+    animationIntensity: animationIntensity ?? this.animationIntensity,
+    wifiOnlyDownloads: wifiOnlyDownloads ?? this.wifiOnlyDownloads,
+    downloadNotifications: downloadNotifications ?? this.downloadNotifications,
+    updateNotifications: updateNotifications ?? this.updateNotifications,
+  );
+}
+
+class SettingsNotifier extends StateNotifier<SettingsState> {
+  SettingsNotifier(this._ref) : super(const SettingsState()) {
+    _restore();
+  }
+  final Ref _ref;
+
+  Future<void> _restore() async {
+    final prefs = await _ref.read(preferencesProvider.future);
+    state = SettingsState(
+      reduceMotion: prefs.reduceMotion,
+      animationIntensity: prefs.animationIntensity,
+      wifiOnlyDownloads: prefs.wifiOnlyDownloads,
+      downloadNotifications: prefs.downloadNotifications,
+      updateNotifications: prefs.updateNotifications,
+    );
+  }
+
+  Future<void> update(SettingsState next) async {
+    state = next;
+    final prefs = await _ref.read(preferencesProvider.future);
+    await prefs.setReduceMotion(next.reduceMotion);
+    await prefs.setAnimationIntensity(next.animationIntensity);
+    await prefs.setWifiOnlyDownloads(next.wifiOnlyDownloads);
+    await prefs.setDownloadNotifications(next.downloadNotifications);
+    await prefs.setUpdateNotifications(next.updateNotifications);
+  }
+
+  Future<void> reset() async {
+    final prefs = await _ref.read(preferencesProvider.future);
+    await prefs.resetSettings();
+    state = const SettingsState();
+    _ref.invalidate(themeProvider);
+    _ref.invalidate(fontProvider);
+  }
+}
+
+final settingsProvider = StateNotifierProvider<SettingsNotifier, SettingsState>(
+  (ref) => SettingsNotifier(ref),
+);
+
+/// Auth session — local guest asal, Firebase config aane par link hoga.
+class AuthState {
+  const AuthState({
+    this.mode = 'none',
+    this.guestId,
+    this.displayName = 'Guest',
+  });
+  final String mode;
+  final String? guestId;
+  final String displayName;
+  bool get isGuest => mode == 'guest';
+  bool get isSignedIn => mode != 'none';
+}
+
+class AuthNotifier extends StateNotifier<AuthState> {
+  AuthNotifier(this._ref) : super(const AuthState()) {
+    _restore();
+  }
+  final Ref _ref;
+
+  Future<void> _restore() async {
+    final prefs = await _ref.read(preferencesProvider.future);
+    state = AuthState(
+      mode: prefs.authMode,
+      guestId: prefs.guestId,
+      displayName: prefs.displayName,
+    );
+  }
+
+  Future<void> continueAsGuest() async {
+    final prefs = await _ref.read(preferencesProvider.future);
+    final id =
+        prefs.guestId ??
+        'guest-${DateTime.now().millisecondsSinceEpoch.toRadixString(36)}';
+    await prefs.setGuestId(id);
+    await prefs.setAuthMode('guest');
+    await prefs.setDisplayName('Guest');
+    state = AuthState(mode: 'guest', guestId: id, displayName: 'Guest');
+  }
+
+  Future<void> signOut() async {
+    final prefs = await _ref.read(preferencesProvider.future);
+    await prefs.clearAuth();
+    state = const AuthState();
+  }
+}
+
+final authProvider = StateNotifierProvider<AuthNotifier, AuthState>(
+  (ref) => AuthNotifier(ref),
+);
+
+final downloadManagerProvider = ChangeNotifierProvider<DownloadManager>((ref) {
+  final manager = DownloadManager(
+    onPersist: (history) async {
+      final prefs = await ref.read(preferencesProvider.future);
+      await prefs.setDownloadHistory(history);
+    },
+  );
+  ref.read(preferencesProvider.future).then((prefs) {
+    manager.restore(prefs.downloadHistory);
+  });
+  return manager;
+});
+
+final updateServiceProvider = Provider<UpdateService>((ref) => UpdateService());
+
+final selfUpdateProvider = FutureProvider<SelfUpdateInfo?>(
+  (ref) => ref.watch(updateServiceProvider).checkSelfUpdate(),
 );

@@ -109,7 +109,7 @@ class MoreScreen extends ConsumerWidget {
                       'Founder & Developer: Rohit Saini',
                       style: text.bodyLarge,
                     ),
-                    Text('Version 4.1.0', style: text.bodySmall),
+                    Text('Version 4.2.0', style: text.bodySmall),
                     const SizedBox(height: KadakSpacing.md),
                     Wrap(
                       spacing: KadakSpacing.sm,

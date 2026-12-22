@@ -3,23 +3,24 @@ import 'package:flutter/material.dart';
 import '../tokens/kadak_tokens.dart';
 
 /// 9 themes — har theme pura palette hai, sirf accent badla hua nahi.
-/// Neon Dark default hai (blueprint tokens).
+/// Kadak Pink (pink/magenta reference) default hai.
 abstract final class KadakThemes {
+  /// Default theme — Rohit ke pink/magenta reference hisaab se.
   static const neonDark = KadakTokens(
     id: 'neon-dark',
-    name: 'Neon Dark',
+    name: 'Kadak Pink',
     brightness: Brightness.dark,
-    background: Color(0xFF090C13),
-    backgroundElevated: Color(0xFF101522),
-    surface: Color(0xFF151C29),
-    surfaceRaised: Color(0xFF1B2534),
-    accent: Color(0xFFA7E63D),
-    accentSecondary: Color(0xFF9B79E8),
-    onAccent: Color(0xFF101522),
-    textPrimary: Color(0xFFF4F6FB),
-    textSecondary: Color(0xFFA6B0C0),
-    textMuted: Color(0xFF778396),
-    border: Color(0xFF293547),
+    background: Color(0xFF050409),
+    backgroundElevated: Color(0xFF100D14),
+    surface: Color(0xFF19141E),
+    surfaceRaised: Color(0xFF211A28),
+    accent: Color(0xFFF044B5),
+    accentSecondary: Color(0xFFA83BDA),
+    onAccent: Color(0xFFFFFFFF),
+    textPrimary: Color(0xFFFFFFFF),
+    textSecondary: Color(0xFFB9B1C0),
+    textMuted: Color(0xFF817A89),
+    border: Color(0xFF39263A),
     success: Color(0xFF39C98B),
     warning: Color(0xFFF0B54A),
     error: Color(0xFFED6270),

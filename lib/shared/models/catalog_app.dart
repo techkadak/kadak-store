@@ -104,3 +104,126 @@ class Catalog {
     );
   }
 }
+
+/// Ranking ka ek asal entry — score catalog ke asal signals se banta hai.
+/// Fake download/rating kabhi nahi; methodology user ko dikhayi jati hai.
+class RankedApp {
+  const RankedApp({
+    required this.app,
+    required this.rank,
+    required this.score,
+    required this.movement,
+    required this.isNewEntry,
+  });
+
+  final CatalogApp app;
+  final int rank;
+  final double score;
+
+  /// Pichhle snapshot se rank badlaav: + matlab upar gaya, null = data nahi.
+  final int? movement;
+  final bool isNewEntry;
+}
+
+extension CatalogDiscovery on Catalog {
+  DateTime? _addedDate(CatalogApp app) => DateTime.tryParse(app.dateAdded);
+
+  /// Sabse nayi dateAdded wale apps pehle — Daily Updates section.
+  List<CatalogApp> get dailyUpdates {
+    final sorted = [...apps]
+      ..sort((a, b) {
+        final da = _addedDate(a);
+        final db = _addedDate(b);
+        if (da == null && db == null) return a.name.compareTo(b.name);
+        if (da == null) return 1;
+        if (db == null) return -1;
+        return db.compareTo(da);
+      });
+    return sorted;
+  }
+
+  /// Aaj (ya catalog ki sabse nayi date par) jude apps — NEW TODAY badge.
+  List<CatalogApp> get newToday {
+    final dates = apps.map(_addedDate).whereType<DateTime>().toList();
+    if (dates.isEmpty) return const [];
+    dates.sort();
+    final latest = dates.last;
+    final now = DateTime.now();
+    final isToday =
+        latest.year == now.year &&
+        latest.month == now.month &&
+        latest.day == now.day;
+    if (!isToday) return const [];
+    return apps.where((a) {
+      final d = _addedDate(a);
+      return d != null &&
+          d.year == latest.year &&
+          d.month == latest.month &&
+          d.day == latest.day;
+    }).toList();
+  }
+
+  bool isNewToday(CatalogApp app) => newToday.any((a) => a.slug == app.slug);
+
+  /// Transparent ranking score (0-100), sirf asal catalog signals:
+  /// trending flag 35, direct APK 25, recency 25 (30 din mein ghata),
+  /// guide+limit completeness 15. GitHub stars/download invent nahi.
+  double rankingScore(CatalogApp app) {
+    var score = 0.0;
+    if (app.trending) score += 35;
+    if (app.hasDirectApk) score += 25;
+    final added = _addedDate(app);
+    if (added != null) {
+      final days = DateTime.now().difference(added).inDays;
+      if (days <= 0) {
+        score += 25;
+      } else if (days < 30) {
+        score += 25 * (1 - days / 30);
+      }
+    }
+    if (app.guide.isNotEmpty) score += 8;
+    if (app.limit.isNotEmpty) score += 4;
+    if (app.latestVersion != null) score += 3;
+    return score;
+  }
+
+  /// Leaderboard — previousRanks snapshot ho toh movement asal, warna null.
+  List<RankedApp> leaderboard({
+    String? category,
+    Map<String, int> previousRanks = const {},
+    int limit = 10,
+  }) {
+    final pool = category == null
+        ? [...apps]
+        : apps.where((a) => a.category == category).toList();
+    pool.sort((a, b) {
+      final byScore = rankingScore(b).compareTo(rankingScore(a));
+      return byScore != 0 ? byScore : a.name.compareTo(b.name);
+    });
+    return [
+      for (var i = 0; i < pool.length && i < limit; i++)
+        RankedApp(
+          app: pool[i],
+          rank: i + 1,
+          score: rankingScore(pool[i]),
+          movement: previousRanks.containsKey(pool[i].slug)
+              ? previousRanks[pool[i].slug]! - (i + 1)
+              : null,
+          isNewEntry:
+              previousRanks.isNotEmpty &&
+              !previousRanks.containsKey(pool[i].slug),
+        ),
+    ];
+  }
+
+  List<CatalogApp> get trendingApps => apps.where((a) => a.trending).toList();
+
+  /// Category ke asal app counts — chart ke liye.
+  Map<String, int> get categoryCounts {
+    final counts = <String, int>{};
+    for (final app in apps) {
+      counts[app.category] = (counts[app.category] ?? 0) + 1;
+    }
+    return counts;
+  }
+}

@@ -1,5 +1,17 @@
 # Changelog
 
+## 4.2.0 — Pink Kadak Store, splash aur download manager
+
+- 💗 Naya pink-magenta look, photo wale design hisaab se
+- ✨ Cinematic splash, welcome aur 5-step tour pehli baar
+- 🏠 Home par hero, Daily Updates, New Apps Today aur Top 3
+- 🏆 Explore mein podium, Top 10 ranking aur category chart
+- ⬇️ App ke andar download — asal progress, pause/resume
+- 📲 Download ke baad Android installer se install
+- 🔄 Update Center — Kadak Store ka naya version yahin milega
+- 👤 Guest mode bina login ke pura app
+- ⚙️ Settings mein themes, font, motion sab save rehta hai
+
 ## 4.1.0 — Naya Kadak Store shuru
 
 - 👑 Naya repo, shuru se premium Kadak Store

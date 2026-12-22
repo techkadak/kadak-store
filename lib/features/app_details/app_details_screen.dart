@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/utilities/format.dart';
@@ -73,10 +74,17 @@ class AppDetailsScreen extends ConsumerWidget {
               ),
               const SizedBox(height: KadakSpacing.xl),
               FilledButton.icon(
-                onPressed: () => launchUrl(
-                  Uri.parse(app.downloadUrl),
-                  mode: LaunchMode.externalApplication,
-                ),
+                onPressed: () async {
+                  if (app.hasDirectApk) {
+                    await ref.read(downloadManagerProvider).startApp(app);
+                    if (context.mounted) context.go('/my-apps');
+                  } else {
+                    await launchUrl(
+                      Uri.parse(app.downloadUrl),
+                      mode: LaunchMode.externalApplication,
+                    );
+                  }
+                },
                 icon: const Icon(Icons.download),
                 label: Text(
                   app.hasDirectApk

@@ -1,0 +1,305 @@
+import 'dart:async';
+import 'dart:io';
+
+import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
+import 'package:path_provider/path_provider.dart';
+
+import '../../core/logging/app_logger.dart';
+import '../../shared/models/catalog_app.dart';
+
+enum DownloadStatus {
+  queued,
+  downloading,
+  paused,
+  completed,
+  failed,
+  cancelled,
+}
+
+/// Ek download task — asal bytes/speed, fake progress kabhi nahi.
+class DownloadTask {
+  DownloadTask({
+    required this.slug,
+    required this.name,
+    required this.url,
+    this.version,
+    this.totalBytes,
+    this.downloadedBytes = 0,
+    this.status = DownloadStatus.queued,
+    this.filePath,
+    this.error,
+  });
+
+  final String slug;
+  final String name;
+  final String url;
+  final String? version;
+  int? totalBytes;
+  int downloadedBytes;
+  DownloadStatus status;
+  String? filePath;
+  String? error;
+  double speedBytesPerSecond = 0;
+
+  double? get fraction => (totalBytes != null && totalBytes! > 0)
+      ? (downloadedBytes / totalBytes!).clamp(0.0, 1.0)
+      : null;
+
+  Map<String, dynamic> toJson() => {
+    'slug': slug,
+    'name': name,
+    'url': url,
+    'version': version,
+    'totalBytes': totalBytes,
+    'downloadedBytes': downloadedBytes,
+    'status': status.name,
+    'filePath': filePath,
+  };
+
+  factory DownloadTask.fromJson(Map<String, dynamic> json) {
+    final statusName = json['status'] as String? ?? 'failed';
+    var status = DownloadStatus.values.firstWhere(
+      (s) => s.name == statusName,
+      orElse: () => DownloadStatus.failed,
+    );
+    // App band hone par chal raha download asal mein ruka hua hai.
+    if (status == DownloadStatus.downloading ||
+        status == DownloadStatus.queued) {
+      status = DownloadStatus.paused;
+    }
+    return DownloadTask(
+      slug: json['slug'] as String? ?? '',
+      name: json['name'] as String? ?? '',
+      url: json['url'] as String? ?? '',
+      version: json['version'] as String?,
+      totalBytes: (json['totalBytes'] as num?)?.toInt(),
+      downloadedBytes: (json['downloadedBytes'] as num?)?.toInt() ?? 0,
+      status: status,
+      filePath: json['filePath'] as String?,
+    );
+  }
+}
+
+/// Download manager — dio stream, Range resume, pause/cancel/retry.
+/// Background download Android limit ki wajah se foreground service bina
+/// guarantee nahi; app khula rehne par chalta hai, pause par partial file
+/// bachi rehti hai aur resume wahi se aage badhta hai.
+class DownloadManager extends ChangeNotifier {
+  DownloadManager({Dio? dio, this.onPersist}) : _dio = dio ?? Dio();
+
+  final Dio _dio;
+  final Future<void> Function(List<Map<String, dynamic>>)? onPersist;
+  final List<DownloadTask> tasks = [];
+  final Map<String, CancelToken> _tokens = {};
+
+  void restore(List<Map<String, dynamic>> history) {
+    tasks
+      ..clear()
+      ..addAll(history.map(DownloadTask.fromJson));
+    notifyListeners();
+  }
+
+  Future<void> _persist() async {
+    await onPersist?.call(tasks.map((t) => t.toJson()).toList());
+  }
+
+  DownloadTask? taskFor(String slug) {
+    for (final t in tasks) {
+      if (t.slug == slug) return t;
+    }
+    return null;
+  }
+
+  Future<File> _fileFor(DownloadTask task) async {
+    final dir = await getApplicationDocumentsDirectory();
+    final downloads = Directory('${dir.path}/downloads');
+    if (!await downloads.exists()) await downloads.create(recursive: true);
+    final safe = task.slug.replaceAll(RegExp(r'[^a-zA-Z0-9_-]'), '_');
+    return File('${downloads.path}/$safe.apk');
+  }
+
+  /// Catalog app ka direct APK download shuru karo.
+  Future<void> startApp(CatalogApp app) async {
+    if (!app.hasDirectApk) return;
+    final existing = taskFor(app.slug);
+    if (existing != null &&
+        (existing.status == DownloadStatus.downloading ||
+            existing.status == DownloadStatus.completed)) {
+      return;
+    }
+    final task =
+        existing ??
+        DownloadTask(
+          slug: app.slug,
+          name: app.name,
+          url: app.apkUrl!,
+          version: app.latestVersion,
+          totalBytes: app.apkSizeBytes,
+        );
+    if (existing == null) tasks.insert(0, task);
+    await _run(task);
+  }
+
+  Future<void> resume(DownloadTask task) => _run(task);
+
+  Future<void> retry(DownloadTask task) async {
+    task.error = null;
+    await _run(task);
+  }
+
+  void pause(DownloadTask task) {
+    _tokens[task.slug]?.cancel('paused');
+    task.status = DownloadStatus.paused;
+    task.speedBytesPerSecond = 0;
+    notifyListeners();
+    _persist();
+  }
+
+  Future<void> cancel(DownloadTask task) async {
+    _tokens[task.slug]?.cancel('cancelled');
+    task.status = DownloadStatus.cancelled;
+    task.speedBytesPerSecond = 0;
+    final file = await _fileFor(task);
+    if (await file.exists()) await file.delete();
+    task.downloadedBytes = 0;
+    task.filePath = null;
+    notifyListeners();
+    await _persist();
+  }
+
+  Future<void> remove(DownloadTask task) async {
+    _tokens[task.slug]?.cancel('removed');
+    tasks.remove(task);
+    notifyListeners();
+    await _persist();
+  }
+
+  Future<void> _run(DownloadTask task) async {
+    final file = await _fileFor(task);
+    task.filePath = file.path;
+    var existing = 0;
+    if (await file.exists()) existing = await file.length();
+    task.downloadedBytes = existing;
+    task.status = DownloadStatus.downloading;
+    task.error = null;
+    notifyListeners();
+    await _persist();
+
+    final token = CancelToken();
+    _tokens[task.slug] = token;
+    final stopwatch = Stopwatch()..start();
+    var lastBytes = existing;
+    var lastMs = 0;
+
+    try {
+      final response = await _dio.get<ResponseBody>(
+        task.url,
+        options: Options(
+          responseType: ResponseType.stream,
+          headers: existing > 0 ? {'Range': 'bytes=$existing-'} : null,
+          followRedirects: true,
+        ),
+        cancelToken: token,
+      );
+      final body = response.data!;
+      // Server Range na mane (200) toh shuru se likho.
+      final resumed = response.statusCode == 206 && existing > 0;
+      if (!resumed) {
+        existing = 0;
+        task.downloadedBytes = 0;
+        lastBytes = 0;
+      }
+      final contentLength =
+          int.tryParse(body.headers['content-length']?.first ?? '') ?? 0;
+      if (contentLength > 0) task.totalBytes = existing + contentLength;
+
+      final sink = file.openWrite(
+        mode: resumed ? FileMode.append : FileMode.write,
+      );
+      try {
+        await for (final chunk in body.stream) {
+          sink.add(chunk);
+          task.downloadedBytes += chunk.length;
+          final nowMs = stopwatch.elapsedMilliseconds;
+          if (nowMs - lastMs >= 500) {
+            task.speedBytesPerSecond =
+                (task.downloadedBytes - lastBytes) * 1000 / (nowMs - lastMs);
+            lastBytes = task.downloadedBytes;
+            lastMs = nowMs;
+            notifyListeners();
+          }
+        }
+        await sink.flush();
+      } finally {
+        await sink.close();
+      }
+      task.status = DownloadStatus.completed;
+      task.speedBytesPerSecond = 0;
+      if (task.totalBytes == null || task.totalBytes == 0) {
+        task.totalBytes = task.downloadedBytes;
+      }
+    } on DioException catch (e) {
+      if (CancelToken.isCancel(e)) {
+        if (task.status == DownloadStatus.downloading) {
+          task.status = DownloadStatus.paused;
+        }
+      } else {
+        task.status = DownloadStatus.failed;
+        task.error = 'Download fail hua. Internet check karke retry karo.';
+        AppLogger.error('Download fail ${task.slug}', e);
+      }
+      task.speedBytesPerSecond = 0;
+    } catch (e) {
+      task.status = DownloadStatus.failed;
+      task.error = 'Download fail hua. Dobara try karo.';
+      task.speedBytesPerSecond = 0;
+      AppLogger.error('Download fail ${task.slug}', e);
+    } finally {
+      _tokens.remove(task.slug);
+      notifyListeners();
+      await _persist();
+    }
+  }
+}
+
+/// Android official installer handoff — Kotlin FileProvider channel.
+/// Silent install kabhi nahi; user Android dialog mein confirm karta hai.
+abstract final class InstallerChannel {
+  static const _channel = MethodChannel('kadak_store/installer');
+
+  /// APK install dialog kholo. Permission na ho toh settings khulti hai
+  /// aur false milta hai.
+  static Future<bool> installApk(String filePath) async {
+    try {
+      final result = await _channel.invokeMethod<bool>('installApk', {
+        'path': filePath,
+      });
+      return result ?? false;
+    } on PlatformException catch (e) {
+      AppLogger.error('Install handoff fail', e);
+      return false;
+    } on MissingPluginException {
+      return false;
+    }
+  }
+
+  static Future<bool> canInstall() async {
+    try {
+      return await _channel.invokeMethod<bool>('canInstall') ?? false;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  static Future<String?> installedVersion(String packageName) async {
+    try {
+      return await _channel.invokeMethod<String>('installedVersion', {
+        'package': packageName,
+      });
+    } catch (_) {
+      return null;
+    }
+  }
+}
