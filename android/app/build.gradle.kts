@@ -8,10 +8,15 @@ plugins {
 // Keystore ya password repo mein kabhi nahi. Secrets na hon toh
 // release build fail-closed hai — debug key se release nahi banta,
 // warna purane users ke upar update nahi hoga.
-val keystorePath = System.getenv("KADAK_KEYSTORE_PATH")
-val keystorePassword = System.getenv("KADAK_KEYSTORE_PASSWORD")
-val keyAlias = System.getenv("KADAK_KEY_ALIAS")
+val keystorePath = System.getenv("KADAK_KEYSTORE_PATH")?.trim()
+val keystorePassword = System.getenv("KADAK_KEYSTORE_PASSWORD")?.trim()
+val keyAlias = System.getenv("KADAK_KEY_ALIAS")?.trim()
+// PKCS12 keystore mein key password store password jaisa hi hota hai,
+// isliye KADAK_KEY_PASSWORD khali ho toh keystorePassword fallback hai.
 val keyPassword = System.getenv("KADAK_KEY_PASSWORD")
+    ?.trim()
+    ?.takeIf { it.isNotEmpty() }
+    ?: keystorePassword
 val hasReleaseSigning = !keystorePath.isNullOrBlank() &&
     !keystorePassword.isNullOrBlank() &&
     !keyAlias.isNullOrBlank() &&
@@ -22,7 +27,8 @@ val wantsRelease = gradle.startParameter.taskNames.any {
 if (wantsRelease && !hasReleaseSigning) {
     throw GradleException(
         "Release signing secrets nahi mile (KADAK_KEYSTORE_PATH, " +
-            "KADAK_KEYSTORE_PASSWORD, KADAK_KEY_ALIAS, KADAK_KEY_PASSWORD). " +
+            "KADAK_KEYSTORE_PASSWORD, KADAK_KEY_ALIAS; KADAK_KEY_PASSWORD " +
+            "khali ho toh keystore password fallback hai). " +
             "Debug key se release banana mana hai."
     )
 }
