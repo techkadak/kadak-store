@@ -515,7 +515,7 @@ class AppListScreen extends ConsumerWidget {
                       context.push('/app/${app.slug}');
                       return;
                     }
-                    await ref.read(downloadManagerProvider).startApp(app);
+                    ref.read(downloadManagerProvider).startApp(app);
                     if (context.mounted) context.go('/my-apps');
                   },
                 ),

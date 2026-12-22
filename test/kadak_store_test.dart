@@ -218,5 +218,36 @@ void main() {
     expect(UpdateService.isNewer('4.2.0', '4.2.0'), isFalse);
     expect(UpdateService.isNewer('4.1.9', '4.2.0'), isFalse);
     expect(UpdateService.isNewer('5.0.0', '4.2.0'), isTrue);
+    // Installed version kabhi update nahi banta.
+    expect(
+      UpdateService.isNewer(KadakVersion.current, KadakVersion.current),
+      isFalse,
+    );
+  });
+
+  test('Duplicate download task restore par ek ho jata hai', () {
+    final manager = DownloadManager();
+    manager.restore([
+      {
+        'slug': 'kadak-store-self',
+        'name': 'Kadak Store',
+        'url': 'https://example.com/a.apk',
+        'version': '4.3.0',
+        'status': 'failed',
+        'downloadedBytes': 100,
+        'totalBytes': 100,
+      },
+      {
+        'slug': 'kadak-store-self',
+        'name': 'Kadak Store',
+        'url': 'https://example.com/a.apk',
+        'version': '4.3.0',
+        'status': 'completed',
+        'downloadedBytes': 100,
+        'totalBytes': 100,
+      },
+    ]);
+    expect(manager.tasks.length, 1);
+    expect(manager.tasks.single.status, DownloadStatus.completed);
   });
 }

@@ -7,6 +7,7 @@ import '../../features/auth/auth_screen.dart';
 import '../../features/browser/browser_screen.dart';
 import '../../features/categories/categories_screen.dart';
 import '../../features/cleaner/cleaner_screen.dart';
+import '../../features/downloads/install_flow.dart';
 import '../../features/downloads/my_apps_screen.dart';
 import '../../features/explore/explore_screen.dart';
 import '../../features/home/home_screen.dart';
@@ -24,7 +25,12 @@ final appRouter = GoRouter(
     GoRoute(path: '/splash', builder: (_, _) => const SplashScreen()),
     GoRoute(path: '/welcome', builder: (_, _) => const WelcomeScreen()),
     GoRoute(path: '/tour', builder: (_, _) => const TourScreen()),
-    GoRoute(path: '/social', builder: (_, _) => const SocialScreen()),
+    GoRoute(
+      path: '/social',
+      builder: (_, state) => SocialScreen(
+        fromSettings: state.uri.queryParameters['from'] == 'settings',
+      ),
+    ),
     GoRoute(path: '/auth', builder: (_, _) => const AuthScreen()),
     GoRoute(
       path: '/auth/email',
@@ -33,7 +39,8 @@ final appRouter = GoRouter(
       ),
     ),
     ShellRoute(
-      builder: (context, state, child) => _Shell(child: child),
+      builder: (context, state, child) =>
+          InstallResumeWatcher(child: _Shell(child: child)),
       routes: [
         GoRoute(path: '/apps', builder: (_, _) => const HomeScreen()),
         GoRoute(path: '/explore', builder: (_, _) => const ExploreScreen()),

@@ -67,14 +67,14 @@ Future<void> showUpdateDialog(
             Navigator.of(context).pop();
             onLater?.call();
           },
-          child: const Text('Baad Mein'),
+          child: const Text('Later'),
         ),
         FilledButton(
           onPressed: () {
             Navigator.of(context).pop();
             onDownload();
           },
-          child: const Text('DOWNLOAD UPDATE'),
+          child: const Text('Update Now'),
         ),
       ],
     ),

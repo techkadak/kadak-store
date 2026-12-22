@@ -44,16 +44,32 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final prefs = await ref.read(preferencesProvider.future);
     if (!mounted || prefs.dismissedUpdateVersion == info.version) return;
     final tokens = ref.read(themeProvider);
+    final installed = await ref.read(installedVersionProvider.future);
+    if (!mounted) return;
     await showUpdateDialog(
       context,
       tokens: tokens,
       appName: 'Kadak Store',
+      installedVersion: installed,
       latestVersion: info.version,
       changelog: info.changelog,
       sizeLabel: info.apkSizeBytes == null
           ? null
           : formatBytes(info.apkSizeBytes),
-      onDownload: () => context.push('/updates'),
+      onDownload: () {
+        if (info.apkUrl != null) {
+          ref
+              .read(downloadManagerProvider)
+              .startTask(
+                slug: 'kadak-store-self',
+                name: 'Kadak Store',
+                url: info.apkUrl!,
+                version: info.version,
+                totalBytes: info.apkSizeBytes,
+              );
+          context.go('/my-apps');
+        }
+      },
       onLater: () => prefs.setDismissedUpdateVersion(info.version),
     );
   }
@@ -63,7 +79,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       context.push('/app/${app.slug}');
       return;
     }
-    await ref.read(downloadManagerProvider).startApp(app);
+    ref.read(downloadManagerProvider).startApp(app);
     if (mounted) context.go('/my-apps');
   }
 

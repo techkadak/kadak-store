@@ -31,6 +31,8 @@ class MainActivity : FlutterActivity() {
                         result.success(installApk(path))
                     }
                 }
+                "openInstallSettings" -> result.success(openInstallSettings())
+                "appVersion" -> result.success(installedVersion(packageName))
                 "installedVersion" -> {
                     val pkg = call.argument<String>("package")
                     result.success(pkg?.let { installedVersion(it) })
@@ -51,15 +53,7 @@ class MainActivity : FlutterActivity() {
     private fun installApk(path: String): Boolean {
         val file = File(path)
         if (!file.exists()) return false
-        if (!canRequestInstall()) {
-            // Permission settings kholo — user khud permission dega.
-            val settingsIntent = Intent(
-                Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
-                Uri.parse("package:$packageName")
-            )
-            startActivity(settingsIntent)
-            return false
-        }
+        if (!canRequestInstall()) return false
         val uri = FileProvider.getUriForFile(
             this,
             "$packageName.fileprovider",
@@ -72,6 +66,25 @@ class MainActivity : FlutterActivity() {
         }
         startActivity(intent)
         return true
+    }
+
+    private fun openInstallSettings(): Boolean {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return true
+        val intent = Intent(
+            Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+            Uri.parse("package:$packageName")
+        )
+        return try {
+            startActivity(intent)
+            true
+        } catch (e: Exception) {
+            try {
+                startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES))
+                true
+            } catch (e2: Exception) {
+                false
+            }
+        }
     }
 
     private fun installedVersion(packageName: String): String? {

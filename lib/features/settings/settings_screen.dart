@@ -171,6 +171,13 @@ class SettingsScreen extends ConsumerWidget {
               ),
             ),
             SettingsNavTile(
+              title: 'Follow Tech Kadak',
+              subtitle: 'Instagram follow aur YouTube subscribe card',
+              icon: Icons.favorite_outline,
+              tokens: tokens,
+              onTap: () => context.push('/social?from=settings'),
+            ),
+            SettingsNavTile(
               title: 'Replay App Tour',
               subtitle: 'Onboarding dobara dekho, data nahi udega',
               icon: Icons.replay,

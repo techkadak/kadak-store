@@ -223,6 +223,13 @@ final downloadManagerProvider = ChangeNotifierProvider<DownloadManager>((ref) {
 
 final updateServiceProvider = Provider<UpdateService>((ref) => UpdateService());
 
-final selfUpdateProvider = FutureProvider<SelfUpdateInfo?>(
-  (ref) => ref.watch(updateServiceProvider).checkSelfUpdate(),
+final installedVersionProvider = FutureProvider<String>(
+  (ref) async => await InstallerChannel.appVersion() ?? KadakVersion.current,
 );
+
+final selfUpdateProvider = FutureProvider<SelfUpdateInfo?>((ref) async {
+  final installed = await ref.watch(installedVersionProvider.future);
+  return ref
+      .watch(updateServiceProvider)
+      .checkSelfUpdate(installedVersion: installed);
+});

@@ -10,6 +10,7 @@ import '../../core/logging/app_logger.dart';
 import '../../shared/models/catalog_app.dart';
 
 enum DownloadStatus {
+  preparing,
   queued,
   downloading,
   paused,
@@ -43,6 +44,14 @@ class DownloadTask {
   String? error;
   double speedBytesPerSecond = 0;
 
+  Duration? get eta {
+    final total = totalBytes;
+    if (total == null || speedBytesPerSecond <= 0) return null;
+    final remaining = total - downloadedBytes;
+    if (remaining <= 0) return Duration.zero;
+    return Duration(seconds: (remaining / speedBytesPerSecond).ceil());
+  }
+
   double? get fraction => (totalBytes != null && totalBytes! > 0)
       ? (downloadedBytes / totalBytes!).clamp(0.0, 1.0)
       : null;
@@ -66,6 +75,7 @@ class DownloadTask {
     );
     // App band hone par chal raha download asal mein ruka hua hai.
     if (status == DownloadStatus.downloading ||
+        status == DownloadStatus.preparing ||
         status == DownloadStatus.queued) {
       status = DownloadStatus.paused;
     }
@@ -95,11 +105,23 @@ class DownloadManager extends ChangeNotifier {
   final Map<String, CancelToken> _tokens = {};
 
   void restore(List<Map<String, dynamic>> history) {
+    final byKey = <String, DownloadTask>{};
+    for (final task in history.map(DownloadTask.fromJson)) {
+      final key = '${task.slug}|${task.version ?? ''}';
+      final old = byKey[key];
+      if (old == null ||
+          (task.status == DownloadStatus.completed &&
+              old.status != DownloadStatus.completed)) {
+        byKey[key] = task;
+      }
+    }
     tasks
       ..clear()
-      ..addAll(history.map(DownloadTask.fromJson));
+      ..addAll(byKey.values);
     notifyListeners();
   }
+
+  String? pendingInstallPath;
 
   Future<void> _persist() async {
     await onPersist?.call(tasks.map((t) => t.toJson()).toList());
@@ -121,33 +143,61 @@ class DownloadManager extends ChangeNotifier {
   }
 
   /// Catalog app ka direct APK download shuru karo.
-  Future<void> startApp(CatalogApp app) async {
+  void startApp(CatalogApp app) {
     if (!app.hasDirectApk) return;
-    final existing = taskFor(app.slug);
-    if (existing != null &&
-        (existing.status == DownloadStatus.downloading ||
-            existing.status == DownloadStatus.completed)) {
+    startTask(
+      slug: app.slug,
+      name: app.name,
+      url: app.apkUrl!,
+      version: app.latestVersion,
+      totalBytes: app.apkSizeBytes,
+    );
+  }
+
+  /// Duplicate slug+version task kabhi nahi; chal raha/completed wapas.
+  DownloadTask startTask({
+    required String slug,
+    required String name,
+    required String url,
+    String? version,
+    int? totalBytes,
+  }) {
+    for (final t in tasks) {
+      if (t.slug == slug && t.version == version) {
+        if (t.status == DownloadStatus.downloading ||
+            t.status == DownloadStatus.preparing ||
+            t.status == DownloadStatus.completed) {
+          return t;
+        }
+        t.error = null;
+        unawaited(_run(t));
+        return t;
+      }
+    }
+    final task = DownloadTask(
+      slug: slug,
+      name: name,
+      url: url,
+      version: version,
+      totalBytes: totalBytes,
+      status: DownloadStatus.preparing,
+    );
+    tasks.insert(0, task);
+    notifyListeners();
+    unawaited(_run(task));
+    return task;
+  }
+
+  void resume(DownloadTask task) {
+    if (task.status == DownloadStatus.downloading ||
+        task.status == DownloadStatus.preparing) {
       return;
     }
-    final task =
-        existing ??
-        DownloadTask(
-          slug: app.slug,
-          name: app.name,
-          url: app.apkUrl!,
-          version: app.latestVersion,
-          totalBytes: app.apkSizeBytes,
-        );
-    if (existing == null) tasks.insert(0, task);
-    await _run(task);
-  }
-
-  Future<void> resume(DownloadTask task) => _run(task);
-
-  Future<void> retry(DownloadTask task) async {
     task.error = null;
-    await _run(task);
+    unawaited(_run(task));
   }
+
+  void retry(DownloadTask task) => resume(task);
 
   void pause(DownloadTask task) {
     _tokens[task.slug]?.cancel('paused');
@@ -282,6 +332,22 @@ abstract final class InstallerChannel {
       return false;
     } on MissingPluginException {
       return false;
+    }
+  }
+
+  static Future<bool> openInstallSettings() async {
+    try {
+      return await _channel.invokeMethod<bool>('openInstallSettings') ?? false;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  static Future<String?> appVersion() async {
+    try {
+      return await _channel.invokeMethod<String>('appVersion');
+    } catch (_) {
+      return null;
     }
   }
 

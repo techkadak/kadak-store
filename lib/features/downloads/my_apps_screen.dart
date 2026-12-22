@@ -10,9 +10,9 @@ import '../../shared/models/catalog_app.dart';
 import '../../shared/providers/app_providers.dart';
 import '../../shared/widgets/buttons/kadak_buttons.dart';
 import '../../shared/widgets/cards/kadak_cards.dart';
-import '../../shared/widgets/dialogs/kadak_dialogs.dart';
 import '../../shared/widgets/progress/download_progress.dart';
 import 'download_manager.dart';
+import 'install_flow.dart';
 import 'update_service.dart';
 
 /// My Apps — downloads (asal progress, pause/resume/cancel/retry/install),
@@ -128,6 +128,7 @@ class _DownloadTile extends ConsumerWidget {
   final KadakTokens tokens;
 
   String get _statusLabel => switch (task.status) {
+    DownloadStatus.preparing => 'Preparing download...',
     DownloadStatus.queued => 'Queue mein hai',
     DownloadStatus.downloading => 'Download ho raha hai',
     DownloadStatus.paused => 'Ruka hua hai',
@@ -212,23 +213,12 @@ class _DownloadTile extends ConsumerWidget {
                   label: 'Install',
                   tokens: tokens,
                   icon: Icons.install_mobile,
-                  onPressed: () async {
-                    final ok = await InstallerChannel.installApk(
-                      task.filePath!,
-                    );
-                    if (!ok && context.mounted) {
-                      await showInfoDialog(
-                        context,
-                        tokens: tokens,
-                        title: 'Install permission chahiye',
-                        message:
-                            'Android settings mein Kadak Store ko '
-                            '"Install unknown apps" permission do, phir '
-                            'Install dabao. Install hamesha Android ke '
-                            'official dialog se hoga.',
-                      );
-                    }
-                  },
+                  onPressed: () => installWithPermission(
+                    context,
+                    ref,
+                    tokens: tokens,
+                    filePath: task.filePath!,
+                  ),
                 ),
               if (task.status != DownloadStatus.completed)
                 SecondaryButton(
@@ -340,16 +330,15 @@ class UpdateCenterScreen extends ConsumerWidget {
                       icon: Icons.download,
                       onPressed: () async {
                         if (info.apkUrl != null) {
-                          final manager = ref.read(downloadManagerProvider);
-                          final task = DownloadTask(
-                            slug: 'kadak-store-self',
-                            name: 'Kadak Store',
-                            url: info.apkUrl!,
-                            version: info.version,
-                            totalBytes: info.apkSizeBytes,
-                          );
-                          manager.tasks.insert(0, task);
-                          await manager.resume(task);
+                          ref
+                              .read(downloadManagerProvider)
+                              .startTask(
+                                slug: 'kadak-store-self',
+                                name: 'Kadak Store',
+                                url: info.apkUrl!,
+                                version: info.version,
+                                totalBytes: info.apkSizeBytes,
+                              );
                           if (context.mounted) context.go('/my-apps');
                         } else {
                           await launchUrl(
@@ -393,7 +382,7 @@ class UpdateCenterScreen extends ConsumerWidget {
                         context.push('/app/${app.slug}');
                         return;
                       }
-                      await ref.read(downloadManagerProvider).startApp(app);
+                      ref.read(downloadManagerProvider).startApp(app);
                       if (context.mounted) context.go('/my-apps');
                     },
                   ),

@@ -4,8 +4,8 @@ import '../../core/logging/app_logger.dart';
 
 /// Kadak Store ka apna version — pubspec se milta rakho.
 abstract final class KadakVersion {
-  static const current = '4.2.0';
-  static const currentCode = 40006;
+  static const current = '4.3.1';
+  static const currentCode = 40008;
 }
 
 class SelfUpdateInfo {
@@ -34,7 +34,7 @@ class UpdateService {
 
   /// Naya version ho toh info, warna null. Network fail par bhi null
   /// (galat update pop-up kabhi nahi dikhta).
-  Future<SelfUpdateInfo?> checkSelfUpdate() async {
+  Future<SelfUpdateInfo?> checkSelfUpdate({String? installedVersion}) async {
     try {
       final response = await _dio.get<Map<String, dynamic>>(
         _latestReleaseUrl,
@@ -46,7 +46,8 @@ class UpdateService {
       final data = response.data;
       if (data == null) return null;
       final tag = (data['tag_name'] as String? ?? '').replaceFirst('v', '');
-      if (tag.isEmpty || !isNewer(tag, KadakVersion.current)) return null;
+      final installed = installedVersion ?? KadakVersion.current;
+      if (tag.isEmpty || !isNewer(tag, installed)) return null;
       String? apkUrl;
       int? apkSize;
       for (final asset in (data['assets'] as List? ?? const [])) {

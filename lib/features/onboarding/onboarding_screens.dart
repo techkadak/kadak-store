@@ -657,7 +657,8 @@ class _TourScreenState extends ConsumerState<TourScreen> {
 
 /// Social community screen — asal URLs, skip turant, baar-baar nahi.
 class SocialScreen extends ConsumerStatefulWidget {
-  const SocialScreen({super.key});
+  const SocialScreen({super.key, this.fromSettings = false});
+  final bool fromSettings;
 
   @override
   ConsumerState<SocialScreen> createState() => _SocialScreenState();
@@ -690,7 +691,12 @@ class _SocialScreenState extends ConsumerState<SocialScreen>
   Future<void> _continue() async {
     final prefs = await ref.read(preferencesProvider.future);
     await prefs.setSocialSeen(true);
-    if (mounted) context.go('/auth');
+    if (!mounted) return;
+    if (widget.fromSettings) {
+      context.pop();
+    } else {
+      context.go('/auth');
+    }
   }
 
   @override
