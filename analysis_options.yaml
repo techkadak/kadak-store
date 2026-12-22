@@ -2,6 +2,9 @@ include: package:flutter_lints/flutter.yaml
 analyzer:
   errors:
     missing_required_param: error
+  exclude:
+    - build/**
+    - android/**
 linter:
   rules:
     prefer_single_quotes: true

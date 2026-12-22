@@ -55,8 +55,10 @@ class AppDetailsScreen extends ConsumerWidget {
                         Text(app.name, style: text.headlineSmall),
                         Text(app.category, style: text.bodyMedium),
                         if (app.latestVersion != null)
-                          Text('Version ${app.latestVersion}',
-                              style: text.bodySmall),
+                          Text(
+                            'Version ${app.latestVersion}',
+                            style: text.bodySmall,
+                          ),
                         if (app.repo != null)
                           Text(app.repo!, style: text.bodySmall),
                       ],
@@ -71,12 +73,16 @@ class AppDetailsScreen extends ConsumerWidget {
               ),
               const SizedBox(height: KadakSpacing.xl),
               FilledButton.icon(
-                onPressed: () => launchUrl(Uri.parse(app.downloadUrl),
-                    mode: LaunchMode.externalApplication),
+                onPressed: () => launchUrl(
+                  Uri.parse(app.downloadUrl),
+                  mode: LaunchMode.externalApplication,
+                ),
                 icon: const Icon(Icons.download),
-                label: Text(app.hasDirectApk
-                    ? 'Download APK • ${formatBytes(app.apkSizeBytes)}'
-                    : 'Official Page se Download'),
+                label: Text(
+                  app.hasDirectApk
+                      ? 'Download APK • ${formatBytes(app.apkSizeBytes)}'
+                      : 'Official Page se Download',
+                ),
               ),
               const SizedBox(height: KadakSpacing.xl),
               Text('About', style: text.titleLarge),
@@ -95,8 +101,10 @@ class AppDetailsScreen extends ConsumerWidget {
                 for (var i = 0; i < app.guide.length; i++)
                   Padding(
                     padding: const EdgeInsets.only(bottom: KadakSpacing.sm),
-                    child: Text('${i + 1}. ${app.guide[i]}',
-                        style: text.bodyLarge),
+                    child: Text(
+                      '${i + 1}. ${app.guide[i]}',
+                      style: text.bodyLarge,
+                    ),
                   ),
               ],
               const SizedBox(height: KadakSpacing.xl),
@@ -109,8 +117,10 @@ class AppDetailsScreen extends ConsumerWidget {
               ),
               const SizedBox(height: KadakSpacing.md),
               OutlinedButton.icon(
-                onPressed: () => launchUrl(Uri.parse(app.link),
-                    mode: LaunchMode.externalApplication),
+                onPressed: () => launchUrl(
+                  Uri.parse(app.link),
+                  mode: LaunchMode.externalApplication,
+                ),
                 icon: const Icon(Icons.open_in_new),
                 label: const Text('Official Source Kholo'),
               ),

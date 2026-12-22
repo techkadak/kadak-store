@@ -6,8 +6,9 @@ import '../../design_system/themes/kadak_themes.dart';
 import '../../design_system/tokens/kadak_tokens.dart';
 import '../models/catalog_app.dart';
 
-final preferencesProvider =
-    FutureProvider<Preferences>((ref) => Preferences.load());
+final preferencesProvider = FutureProvider<Preferences>(
+  (ref) => Preferences.load(),
+);
 
 final catalogApiProvider = Provider<CatalogApi>((ref) => CatalogApi());
 
@@ -33,8 +34,9 @@ class ThemeNotifier extends StateNotifier<KadakTokens> {
   }
 }
 
-final themeProvider =
-    StateNotifierProvider<ThemeNotifier, KadakTokens>((ref) => ThemeNotifier(ref));
+final themeProvider = StateNotifierProvider<ThemeNotifier, KadakTokens>(
+  (ref) => ThemeNotifier(ref),
+);
 
 class FontNotifier extends StateNotifier<String> {
   FontNotifier(this._ref) : super('Sora') {
@@ -54,8 +56,9 @@ class FontNotifier extends StateNotifier<String> {
   }
 }
 
-final fontProvider =
-    StateNotifierProvider<FontNotifier, String>((ref) => FontNotifier(ref));
+final fontProvider = StateNotifierProvider<FontNotifier, String>(
+  (ref) => FontNotifier(ref),
+);
 
 class BookmarksNotifier extends StateNotifier<Set<String>> {
   BookmarksNotifier(this._ref) : super(const {}) {
@@ -77,6 +80,6 @@ class BookmarksNotifier extends StateNotifier<Set<String>> {
   }
 }
 
-final bookmarksProvider =
-    StateNotifierProvider<BookmarksNotifier, Set<String>>(
-        (ref) => BookmarksNotifier(ref));
+final bookmarksProvider = StateNotifierProvider<BookmarksNotifier, Set<String>>(
+  (ref) => BookmarksNotifier(ref),
+);

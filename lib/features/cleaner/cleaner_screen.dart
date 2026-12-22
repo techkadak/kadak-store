@@ -109,8 +109,9 @@ class _CleanerScreenState extends ConsumerState<CleanerScreen> {
                         builder: (context) => AlertDialog(
                           title: const Text('Cache saaf karein?'),
                           content: Text(
-                              '${formatBytes(_cacheBytes)} cache delete hoga. '
-                              'App dobara khulne par zaroori cheezein phir ban jayengi.'),
+                            '${formatBytes(_cacheBytes)} cache delete hoga. '
+                            'App dobara khulne par zaroori cheezein phir ban jayengi.',
+                          ),
                           actions: [
                             TextButton(
                               onPressed: () => Navigator.pop(context, false),

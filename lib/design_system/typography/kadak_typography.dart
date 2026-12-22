@@ -19,15 +19,18 @@ abstract final class KadakFonts {
 }
 
 TextTheme kadakTextTheme(KadakTokens t, String fontFamily) {
-  TextStyle style(double size, FontWeight weight, Color color,
-          {double height = 1.25}) =>
-      TextStyle(
-        fontFamily: fontFamily,
-        fontSize: size,
-        fontWeight: weight,
-        color: color,
-        height: height,
-      );
+  TextStyle style(
+    double size,
+    FontWeight weight,
+    Color color, {
+    double height = 1.25,
+  }) => TextStyle(
+    fontFamily: fontFamily,
+    fontSize: size,
+    fontWeight: weight,
+    color: color,
+    height: height,
+  );
   return TextTheme(
     displaySmall: style(32, FontWeight.w800, t.textPrimary, height: 1.15),
     headlineSmall: style(24, FontWeight.w700, t.textPrimary, height: 1.2),

@@ -8,7 +8,12 @@ import '../models/catalog_app.dart';
 /// Asal official app icon. Icon na mile toh emoji fallback —
 /// developer ki profile photo kabhi icon nahi banti.
 class AppIcon extends StatelessWidget {
-  const AppIcon({super.key, required this.app, required this.tokens, this.size = 56});
+  const AppIcon({
+    super.key,
+    required this.app,
+    required this.tokens,
+    this.size = 56,
+  });
 
   final CatalogApp app;
   final KadakTokens tokens;
@@ -30,8 +35,12 @@ class AppIcon extends StatelessWidget {
     final url = app.iconUrl;
     if (url == null) return fallback;
     final image = url.toLowerCase().endsWith('.svg')
-        ? SvgPicture.network(url, width: size, height: size,
-            placeholderBuilder: (_) => fallback)
+        ? SvgPicture.network(
+            url,
+            width: size,
+            height: size,
+            placeholderBuilder: (_) => fallback,
+          )
         : CachedNetworkImage(
             imageUrl: url,
             width: size,

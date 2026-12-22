@@ -39,9 +39,10 @@ class CategoriesScreen extends ConsumerWidget {
                   tokens: tokens,
                 ),
                 const SizedBox(height: KadakSpacing.md),
-                for (final app in catalog.apps
-                    .where((a) => a.category == category)
-                    .take(3)) ...[
+                for (final app
+                    in catalog.apps
+                        .where((a) => a.category == category)
+                        .take(3)) ...[
                   AppCard(
                     app: app,
                     tokens: tokens,

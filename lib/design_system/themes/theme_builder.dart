@@ -4,17 +4,18 @@ import '../tokens/kadak_tokens.dart';
 import '../typography/kadak_typography.dart';
 
 ThemeData buildKadakTheme(KadakTokens t, String fontFamily) {
-  final scheme = ColorScheme.fromSeed(
-    seedColor: t.accent,
-    brightness: t.brightness,
-  ).copyWith(
-    primary: t.accent,
-    onPrimary: t.onAccent,
-    secondary: t.accentSecondary,
-    surface: t.surface,
-    onSurface: t.textPrimary,
-    error: t.error,
-  );
+  final scheme =
+      ColorScheme.fromSeed(
+        seedColor: t.accent,
+        brightness: t.brightness,
+      ).copyWith(
+        primary: t.accent,
+        onPrimary: t.onAccent,
+        secondary: t.accentSecondary,
+        surface: t.surface,
+        onSurface: t.textPrimary,
+        error: t.error,
+      );
   return ThemeData(
     useMaterial3: true,
     brightness: t.brightness,
@@ -41,9 +42,7 @@ ThemeData buildKadakTheme(KadakTokens t, String fontFamily) {
         backgroundColor: t.accent,
         foregroundColor: t.onAccent,
         minimumSize: const Size(0, KadakSpacing.buttonHeight),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(999),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
         textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
       ),
     ),

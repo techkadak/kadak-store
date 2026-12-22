@@ -43,31 +43,41 @@ class AppCard extends StatelessWidget {
                     Row(
                       children: [
                         if (crown) ...[
-                          Icon(Icons.workspace_premium,
-                              size: 18, color: tokens.warning),
+                          Icon(
+                            Icons.workspace_premium,
+                            size: 18,
+                            color: tokens.warning,
+                          ),
                           const SizedBox(width: KadakSpacing.xs),
                         ],
                         Expanded(
-                          child: Text(app.name,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: text.titleMedium),
+                          child: Text(
+                            app.name,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: text.titleMedium,
+                          ),
                         ),
                       ],
                     ),
                     const SizedBox(height: 2),
-                    Text(app.tag.isEmpty ? app.description : app.tag,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: text.bodySmall),
+                    Text(
+                      app.tag.isEmpty ? app.description : app.tag,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: text.bodySmall,
+                    ),
                     const SizedBox(height: KadakSpacing.sm),
                     Wrap(
                       spacing: KadakSpacing.sm,
                       runSpacing: KadakSpacing.xs,
                       children: [
                         _chip('FREE ₹0', tokens.accent, tokens.onAccent),
-                        _chip(app.category, tokens.surfaceRaised,
-                            tokens.textSecondary),
+                        _chip(
+                          app.category,
+                          tokens.surfaceRaised,
+                          tokens.textSecondary,
+                        ),
                         _chip(
                           app.hasDirectApk
                               ? 'Direct APK • ${formatBytes(app.apkSizeBytes)}'
@@ -88,13 +98,14 @@ class AppCard extends StatelessWidget {
   }
 
   Widget _chip(String label, Color bg, Color fg) => Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-        decoration: BoxDecoration(
-          color: bg,
-          borderRadius: BorderRadius.circular(999),
-        ),
-        child: Text(label,
-            style: TextStyle(
-                color: fg, fontSize: 11, fontWeight: FontWeight.w700)),
-      );
+    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+    decoration: BoxDecoration(
+      color: bg,
+      borderRadius: BorderRadius.circular(999),
+    ),
+    child: Text(
+      label,
+      style: TextStyle(color: fg, fontSize: 11, fontWeight: FontWeight.w700),
+    ),
+  );
 }

@@ -67,10 +67,12 @@ class MoreScreen extends ConsumerWidget {
             const SizedBox(height: KadakSpacing.md),
             catalogAsync.when(
               loading: () => const Center(child: CircularProgressIndicator()),
-              error: (_, __) => Text('Catalog nahi aaya.', style: text.bodyMedium),
+              error: (_, __) =>
+                  Text('Catalog nahi aaya.', style: text.bodyMedium),
               data: (catalog) {
-                final saved =
-                    catalog.apps.where((a) => bookmarks.contains(a.slug));
+                final saved = catalog.apps.where(
+                  (a) => bookmarks.contains(a.slug),
+                );
                 if (saved.isEmpty) {
                   return Text(
                     'Abhi koi app save nahi hai. App kholkar bookmark dabao.',
@@ -103,8 +105,10 @@ class MoreScreen extends ConsumerWidget {
                     Text('Kadak Store', style: text.titleLarge),
                     Text('By Tech Kadak', style: text.bodyMedium),
                     const SizedBox(height: KadakSpacing.sm),
-                    Text('Founder & Developer: Rohit Saini',
-                        style: text.bodyLarge),
+                    Text(
+                      'Founder & Developer: Rohit Saini',
+                      style: text.bodyLarge,
+                    ),
                     Text('Version 4.1.0', style: text.bodySmall),
                     const SizedBox(height: KadakSpacing.md),
                     Wrap(
@@ -113,32 +117,37 @@ class MoreScreen extends ConsumerWidget {
                         ActionChip(
                           label: const Text('Website'),
                           onPressed: () => launchUrl(
-                              Uri.parse(AppConfig.websiteUrl),
-                              mode: LaunchMode.externalApplication),
+                            Uri.parse(AppConfig.websiteUrl),
+                            mode: LaunchMode.externalApplication,
+                          ),
                         ),
                         ActionChip(
                           label: const Text('Instagram'),
                           onPressed: () => launchUrl(
-                              Uri.parse(AppConfig.instagramUrl),
-                              mode: LaunchMode.externalApplication),
+                            Uri.parse(AppConfig.instagramUrl),
+                            mode: LaunchMode.externalApplication,
+                          ),
                         ),
                         ActionChip(
                           label: const Text('YouTube'),
                           onPressed: () => launchUrl(
-                              Uri.parse(AppConfig.youtubeUrl),
-                              mode: LaunchMode.externalApplication),
+                            Uri.parse(AppConfig.youtubeUrl),
+                            mode: LaunchMode.externalApplication,
+                          ),
                         ),
                         ActionChip(
                           label: const Text('Telegram'),
                           onPressed: () => launchUrl(
-                              Uri.parse(AppConfig.telegramUrl),
-                              mode: LaunchMode.externalApplication),
+                            Uri.parse(AppConfig.telegramUrl),
+                            mode: LaunchMode.externalApplication,
+                          ),
                         ),
                         ActionChip(
                           label: const Text('GitHub'),
                           onPressed: () => launchUrl(
-                              Uri.parse(AppConfig.githubUrl),
-                              mode: LaunchMode.externalApplication),
+                            Uri.parse(AppConfig.githubUrl),
+                            mode: LaunchMode.externalApplication,
+                          ),
                         ),
                       ],
                     ),

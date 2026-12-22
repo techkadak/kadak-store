@@ -62,8 +62,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             return RefreshIndicator(
               onRefresh: () async => ref.invalidate(catalogProvider),
               child: ListView(
-                padding: const EdgeInsets.fromLTRB(KadakSpacing.screenInset,
-                    KadakSpacing.lg, KadakSpacing.screenInset, KadakSpacing.xxl),
+                padding: const EdgeInsets.fromLTRB(
+                  KadakSpacing.screenInset,
+                  KadakSpacing.lg,
+                  KadakSpacing.screenInset,
+                  KadakSpacing.xxl,
+                ),
                 children: [
                   Text('Kadak Store', style: text.displaySmall),
                   Text('Tech Kadak • Rohit Saini', style: text.bodyMedium),

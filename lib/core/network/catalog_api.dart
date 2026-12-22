@@ -13,11 +13,14 @@ import '../logging/app_logger.dart';
 /// dikhta hai, generatedAt ke saath — nakli listing kabhi nahi banti.
 class CatalogApi {
   CatalogApi([Dio? dio])
-      : _dio = dio ??
-            Dio(BaseOptions(
+    : _dio =
+          dio ??
+          Dio(
+            BaseOptions(
               connectTimeout: const Duration(seconds: 15),
               receiveTimeout: const Duration(seconds: 30),
-            ));
+            ),
+          );
 
   final Dio _dio;
 
@@ -34,8 +37,9 @@ class CatalogApi {
       );
       final body = response.data;
       if (body == null || body.isEmpty) throw const ServerFailure();
-      final catalog =
-          Catalog.fromJson(jsonDecode(body) as Map<String, dynamic>);
+      final catalog = Catalog.fromJson(
+        jsonDecode(body) as Map<String, dynamic>,
+      );
       if (catalog.apps.isEmpty) throw const ParseFailure();
       try {
         await (await _cacheFile()).writeAsString(body);
@@ -51,7 +55,8 @@ class CatalogApi {
         final cache = await _cacheFile();
         if (await cache.exists()) {
           return Catalog.fromJson(
-              jsonDecode(await cache.readAsString()) as Map<String, dynamic>);
+            jsonDecode(await cache.readAsString()) as Map<String, dynamic>,
+          );
         }
       } catch (_) {
         // Cache bhi nahi — neeche asal error jayega.

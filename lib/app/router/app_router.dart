@@ -18,8 +18,9 @@ final appRouter = GoRouter(
       routes: [
         GoRoute(path: '/apps', builder: (_, __) => const HomeScreen()),
         GoRoute(
-            path: '/categories',
-            builder: (_, __) => const CategoriesScreen()),
+          path: '/categories',
+          builder: (_, __) => const CategoriesScreen(),
+        ),
         GoRoute(path: '/browser', builder: (_, __) => const BrowserScreen()),
         GoRoute(path: '/cleaner', builder: (_, __) => const CleanerScreen()),
         GoRoute(path: '/more', builder: (_, __) => const MoreScreen()),
@@ -41,7 +42,13 @@ class _Shell extends StatelessWidget {
   const _Shell({required this.child});
   final Widget child;
 
-  static const _paths = ['/apps', '/categories', '/browser', '/cleaner', '/more'];
+  static const _paths = [
+    '/apps',
+    '/categories',
+    '/browser',
+    '/cleaner',
+    '/more',
+  ];
 
   int _index(BuildContext context) {
     final location = GoRouterState.of(context).uri.path;

@@ -5,7 +5,9 @@ sealed class Failure {
 }
 
 class NetworkFailure extends Failure {
-  const NetworkFailure([super.message = 'Internet nahi mil raha. Dobara try karo.']);
+  const NetworkFailure([
+    super.message = 'Internet nahi mil raha. Dobara try karo.',
+  ]);
 }
 
 class ServerFailure extends Failure {

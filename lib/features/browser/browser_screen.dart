@@ -43,8 +43,12 @@ class _BrowserScreenState extends ConsumerState<BrowserScreen> {
         child: Column(
           children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(KadakSpacing.lg,
-                  KadakSpacing.md, KadakSpacing.lg, KadakSpacing.sm),
+              padding: const EdgeInsets.fromLTRB(
+                KadakSpacing.lg,
+                KadakSpacing.md,
+                KadakSpacing.lg,
+                KadakSpacing.sm,
+              ),
               child: Row(
                 children: [
                   IconButton(
@@ -82,8 +86,9 @@ class _BrowserScreenState extends ConsumerState<BrowserScreen> {
               ),
             Expanded(
               child: InAppWebView(
-                initialUrlRequest:
-                    URLRequest(url: WebUri('https://duckduckgo.com/')),
+                initialUrlRequest: URLRequest(
+                  url: WebUri('https://duckduckgo.com/'),
+                ),
                 initialSettings: InAppWebViewSettings(
                   javaScriptEnabled: true,
                   allowFileAccess: false,
