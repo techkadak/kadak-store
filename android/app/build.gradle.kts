@@ -61,7 +61,7 @@ android {
     signingConfigs {
         if (hasReleaseSigning) {
             create("release") {
-                storeType = "PKCS12"
+                storeType = "JKS"
                 storeFile = file(signingStorePath!!)
                 storePassword = signingStorePassword
                 keyAlias = signingKeyAlias
