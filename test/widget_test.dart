@@ -95,10 +95,10 @@ void main() {
     );
     await tester.pump();
     expect(find.text('Complete UI Themes'), findsOneWidget);
-    expect(find.text('Neon Lime'), findsWidgets);
+    expect(find.text('Kadak Light'), findsWidgets);
     await tester.tap(find.byType(PageView).first);
     await tester.pumpAndSettle();
-    expect(find.text('Applied Hai'), findsOneWidget);
+    expect(find.text('Apply Theme'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 

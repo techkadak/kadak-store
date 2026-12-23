@@ -1,3 +1,18 @@
+## 6.0.0 — Figma Master Design
+
+- Figma file Kadak Store Motion v5.9 mein naya page Kadak Master v6.0:
+  Light / Dark / Liquid Glass phone designs, design system, 5 install
+  states, Search/Categories/Collections/My Apps/App Details screens,
+  motion + developer handoff. Koi mascot/character nahi.
+- App mein 3 naye signature complete-UI themes: Kadak Light, Kadak Dark,
+  Kadak Liquid Glass (kul 36 themes, 27 complete-UI), gallery mein sabse
+  pehle.
+- Home mascot-free: abstract gradient hero, header avatar ki jagah K
+  monogram, Trending/Today's App artwork ki jagah abstract geometry.
+  Rauba banner carousel code home se hataya (assets delete nahi hue).
+- Home mein naye asal sections: Open Source Apps, Recommended Games,
+  Useful Tools, Explore Collections — sab asal catalog se, fake data nahi.
+
 ## 5.9.0 — Playful Refresh, Motion, Install System
 
 - Figma motion spec: elastic pull-to-refresh, staggered card entrance.

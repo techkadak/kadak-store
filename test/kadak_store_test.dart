@@ -184,9 +184,14 @@ void main() {
     }
   });
 
-  test('33 themes, Neon Lime default hai', () {
-    expect(KadakThemes.all.length, 33);
-    expect(KadakThemes.completeUiThemes.length, 24);
+  test('36 themes, 3 master signature pehle hain', () {
+    expect(KadakThemes.all.length, 36);
+    expect(KadakThemes.completeUiThemes.length, 27);
+    expect(KadakThemes.completeUiThemes.take(3).map((t) => t.id), [
+      'kadak-light',
+      'kadak-dark',
+      'kadak-liquid-glass',
+    ]);
     expect(KadakThemes.classicThemes.length, 9);
     final def = KadakThemes.byId('neon-lime');
     expect(def.name, 'Neon Lime');

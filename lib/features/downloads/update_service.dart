@@ -4,8 +4,8 @@ import '../../core/logging/app_logger.dart';
 
 /// Kadak Store ka apna version — pubspec se milta rakho.
 abstract final class KadakVersion {
-  static const current = '5.9.0';
-  static const currentCode = 50009;
+  static const current = '6.0.0';
+  static const currentCode = 60000;
 }
 
 class SelfUpdateInfo {

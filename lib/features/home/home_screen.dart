@@ -1,10 +1,7 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../app/configuration/app_config.dart';
 import '../../design_system/components/state_views.dart';
 import '../../design_system/tokens/kadak_tokens.dart';
 import '../../shared/models/catalog_app.dart';
@@ -200,7 +197,69 @@ class _HomeBody extends StatelessWidget {
         ),
         const SizedBox(height: 12),
         cards(recentlyAdded, markNew: true),
+
         const SizedBox(height: 14),
+        KadakSectionHeader(
+          title: 'Open Source Apps',
+          subtitle: 'Asal repository wale free apps',
+          icon: Icons.code,
+          tokens: tokens,
+          onViewAll: () => context.push('/list/apps'),
+        ),
+        const SizedBox(height: 12),
+        cards(
+          catalog.apps
+              .where((a) => a.repo != null && a.repo!.isNotEmpty)
+              .take(4)
+              .toList(),
+        ),
+        const SizedBox(height: 14),
+        KadakSectionHeader(
+          title: 'Recommended Games',
+          subtitle: '${catalog.gameApps.length} games catalog mein',
+          icon: Icons.sports_esports,
+          tokens: tokens,
+          onViewAll: () => context.go('/games'),
+        ),
+        const SizedBox(height: 12),
+        if (catalog.gameApps.isEmpty)
+          GlassCard(
+            tokens: tokens,
+            child: Text(
+              'Games catalog mein aate hi yahan dikhenge.',
+              style: TextStyle(color: tokens.textSecondary),
+            ),
+          )
+        else
+          cards(catalog.gameApps.take(4).toList()),
+        const SizedBox(height: 14),
+        KadakSectionHeader(
+          title: 'Useful Tools',
+          subtitle: 'Roz kaam aane wale tools',
+          icon: Icons.build,
+          tokens: tokens,
+          onViewAll: () => context.push('/list/tools'),
+        ),
+        const SizedBox(height: 12),
+        cards(
+          catalog.apps
+              .where(
+                (a) =>
+                    a.category.toLowerCase().contains('tool') ||
+                    a.category.toLowerCase().contains('util'),
+              )
+              .take(4)
+              .toList(),
+        ),
+        const SizedBox(height: 14),
+        KadakSectionHeader(
+          title: 'Explore Collections',
+          subtitle: 'Chuni hui lists, ek tap mein',
+          icon: Icons.layers_outlined,
+          tokens: tokens,
+          onViewAll: () => context.push('/list/collections'),
+        ),
+        const SizedBox(height: 12),
         _CollectionBanner(catalog: catalog, tokens: tokens),
         const SizedBox(height: 24),
         KadakSectionHeader(
@@ -345,7 +404,7 @@ class _Header extends ConsumerWidget {
                 ),
               ),
               Text(
-                'Apps • Games • Tools • More',
+                'by TECH KADAK',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(fontSize: 11.5, color: tokens.textSecondary),
@@ -374,16 +433,20 @@ class _Header extends ConsumerWidget {
             child: Container(
               width: 46,
               height: 46,
+              clipBehavior: Clip.antiAlias,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
                 border: Border.all(color: tokens.accent, width: 2),
+                gradient: LinearGradient(colors: tokens.accentGradient),
               ),
-              clipBehavior: Clip.antiAlias,
-              child: Image.asset(
-                KadakAssets.character(1),
-                fit: BoxFit.cover,
-                errorBuilder: (_, _, _) =>
-                    Icon(Icons.person, color: tokens.accent),
+              alignment: Alignment.center,
+              child: Text(
+                'K',
+                style: TextStyle(
+                  fontSize: 20,
+                  fontWeight: FontWeight.w900,
+                  color: tokens.onAccent,
+                ),
               ),
             ),
           ),
@@ -441,18 +504,7 @@ class _Greeting extends StatelessWidget {
           ),
         ),
         const SizedBox(width: 8),
-        ClipRRect(
-          borderRadius: BorderRadius.circular(20),
-          child: Image.asset(
-            KadakAssets.raubaBhaiBanners.last,
-            width: 104,
-            height: 104,
-            fit: BoxFit.cover,
-            alignment: Alignment.centerRight,
-            errorBuilder: (_, _, _) =>
-                Icon(Icons.android, size: 72, color: tokens.accent),
-          ),
-        ),
+        _AbstractArt(tokens: tokens, size: 104),
       ],
     );
   }
@@ -471,6 +523,72 @@ BoxDecoration _glass(KadakTokens tokens, {double radius = 20}) => BoxDecoration(
   border: Border.all(color: tokens.accent.withValues(alpha: 0.55), width: 1.3),
   boxShadow: tokens.shadow(),
 );
+
+/// Abstract geometric brand art — koi mascot/character nahi (v6 master).
+class _AbstractArt extends StatelessWidget {
+  const _AbstractArt({required this.tokens, required this.size});
+  final KadakTokens tokens;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(24),
+        gradient: LinearGradient(
+          colors: tokens.accentGradient,
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        boxShadow: tokens.shadow(),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Stack(
+        children: [
+          Positioned(
+            right: -size * 0.22,
+            top: -size * 0.22,
+            child: Container(
+              width: size * 0.62,
+              height: size * 0.62,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: Colors.white.withValues(alpha: 0.20),
+              ),
+            ),
+          ),
+          Positioned(
+            left: -size * 0.18,
+            bottom: -size * 0.26,
+            child: Container(
+              width: size * 0.55,
+              height: size * 0.55,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                border: Border.all(
+                  color: Colors.white.withValues(alpha: 0.45),
+                  width: 2,
+                ),
+              ),
+            ),
+          ),
+          Center(
+            child: Text(
+              'K',
+              style: TextStyle(
+                fontSize: size * 0.42,
+                fontWeight: FontWeight.w900,
+                color: Colors.white,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
 
 class _QuickTiles extends StatelessWidget {
   const _QuickTiles({required this.tokens});
@@ -627,225 +745,6 @@ class _CategoryCards extends StatelessWidget {
             ),
           ),
         ],
-      ],
-    );
-  }
-}
-
-/// Rohit ke 5 Rauba Bhai banners — upload order, artwork unchanged.
-/// 5 second auto-slide, swipe/touch par pause (15 second baad resume),
-/// tappable indicators image ke bahar neeche. Width 100%, height 16:9
-/// (standard phone par ~190-220, max 240, chhote phone par proportional
-/// kam), orientation par LayoutBuilder se recalculate. BoxFit.contain:
-/// mascot face/body/branding crop nahi hota.
-const _raubaSlides = <(String, String)>[
-  ('Rauba Bhai', 'Kadak Store ka apna mascot'),
-  ('Power Mode On', 'Apps, games aur tools — sab kadak'),
-  ('Neon Hunt', 'Roz naye free apps ki khoj'),
-  ('Boss Level', 'Premium picks, bina paisa'),
-  ('Tech Kadak', 'Rohit Saini ke saath roz update'),
-];
-
-class _RaubaBhaiBannerCarousel extends StatefulWidget {
-  const _RaubaBhaiBannerCarousel({required this.tokens});
-  final KadakTokens tokens;
-
-  @override
-  State<_RaubaBhaiBannerCarousel> createState() =>
-      _RaubaBhaiBannerCarouselState();
-}
-
-class _RaubaBhaiBannerCarouselState extends State<_RaubaBhaiBannerCarousel> {
-  final _controller = PageController();
-  Timer? _autoTimer;
-  Timer? _resumeTimer;
-  int _page = 0;
-  bool _paused = false;
-
-  @override
-  void initState() {
-    super.initState();
-    _startAuto();
-  }
-
-  void _startAuto() {
-    _autoTimer?.cancel();
-    _autoTimer = Timer.periodic(const Duration(seconds: 5), (_) {
-      if (!mounted || _paused || !_controller.hasClients) return;
-      if (MediaQuery.disableAnimationsOf(context)) return;
-      final next = (_page + 1) % KadakAssets.raubaBhaiBanners.length;
-      _controller.animateToPage(
-        next,
-        duration: const Duration(milliseconds: 550),
-        curve: Curves.easeInOutCubic,
-      );
-    });
-  }
-
-  void _pauseForSwipe() {
-    _paused = true;
-    _resumeTimer?.cancel();
-    _resumeTimer = Timer(const Duration(seconds: 15), () {
-      if (mounted) setState(() => _paused = false);
-    });
-  }
-
-  @override
-  void dispose() {
-    _autoTimer?.cancel();
-    _resumeTimer?.cancel();
-    _controller.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final tokens = widget.tokens;
-    return Column(
-      children: [
-        LayoutBuilder(
-          builder: (context, constraints) {
-            // 16:9 height, max 240 — chhota phone = proportional kam,
-            // orientation badle toh LayoutBuilder dobara calculate karta hai.
-            final bannerHeight = (constraints.maxWidth * 9 / 16)
-                .clamp(0.0, 240.0)
-                .toDouble();
-            return Container(
-              height: bannerHeight,
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(24),
-                border: Border.all(
-                  color: tokens.accent.withValues(alpha: 0.8),
-                  width: 1.6,
-                ),
-                boxShadow: tokens.shadow(strong: true),
-                color: Colors.black,
-              ),
-              clipBehavior: Clip.antiAlias,
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(24),
-                child: NotificationListener<ScrollNotification>(
-                  onNotification: (n) {
-                    if (n is ScrollStartNotification && n.dragDetails != null) {
-                      _pauseForSwipe();
-                    }
-                    return false;
-                  },
-                  child: PageView.builder(
-                    controller: _controller,
-                    itemCount: KadakAssets.raubaBhaiBanners.length,
-                    onPageChanged: (i) => setState(() => _page = i),
-                    itemBuilder: (_, i) => Semantics(
-                      image: true,
-                      label:
-                          'Rauba Bhai banner ${i + 1} of '
-                          '${KadakAssets.raubaBhaiBanners.length}',
-                      child: Stack(
-                        fit: StackFit.expand,
-                        children: [
-                          Image.asset(
-                            KadakAssets.raubaBhaiBanners[i],
-                            fit: BoxFit.contain,
-                            alignment: Alignment.center,
-                            errorBuilder: (_, _, _) => Container(
-                              color: tokens.surface,
-                              alignment: Alignment.center,
-                              child: Icon(
-                                Icons.image_not_supported_outlined,
-                                color: tokens.textMuted,
-                                size: 36,
-                              ),
-                            ),
-                          ),
-                          Positioned(
-                            left: 14,
-                            bottom: 12,
-                            right: 120,
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 12,
-                                vertical: 8,
-                              ),
-                              decoration: BoxDecoration(
-                                color: Colors.black.withValues(alpha: 0.55),
-                                borderRadius: BorderRadius.circular(14),
-                                border: Border.all(
-                                  color: tokens.accent.withValues(alpha: 0.6),
-                                ),
-                              ),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Text(
-                                    _raubaSlides[i].$1,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(
-                                      color: Colors.white,
-                                      fontSize: 16,
-                                      fontWeight: FontWeight.w900,
-                                    ),
-                                  ),
-                                  Text(
-                                    _raubaSlides[i].$2,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: TextStyle(
-                                      color: Colors.white.withValues(
-                                        alpha: 0.85,
-                                      ),
-                                      fontSize: 11.5,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            );
-          },
-        ),
-        const SizedBox(height: 10),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            for (var i = 0; i < KadakAssets.raubaBhaiBanners.length; i++)
-              Semantics(
-                button: true,
-                selected: i == _page,
-                label: 'Banner ${i + 1}',
-                child: InkWell(
-                  onTap: () {
-                    _pauseForSwipe();
-                    _controller.animateToPage(
-                      i,
-                      duration: const Duration(milliseconds: 400),
-                      curve: Curves.easeOutCubic,
-                    );
-                  },
-                  borderRadius: BorderRadius.circular(999),
-                  child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 260),
-                    margin: const EdgeInsets.symmetric(horizontal: 3),
-                    width: i == _page ? 22 : 8,
-                    height: 8,
-                    decoration: BoxDecoration(
-                      color: i == _page
-                          ? tokens.accent
-                          : tokens.textMuted.withValues(alpha: 0.55),
-                      borderRadius: BorderRadius.circular(999),
-                    ),
-                  ),
-                ),
-              ),
-          ],
-        ),
       ],
     );
   }
@@ -1356,13 +1255,7 @@ class _TrendingBanner extends StatelessWidget {
             bottom: 0,
             top: 10,
             width: 104,
-            child: Image.asset(
-              KadakAssets.character(5),
-              fit: BoxFit.cover,
-              alignment: Alignment.topCenter,
-              errorBuilder: (_, _, _) =>
-                  Icon(Icons.android, size: 72, color: tokens.accent),
-            ),
+            child: _AbstractArt(tokens: tokens, size: 104),
           ),
           Padding(
             padding: const EdgeInsets.fromLTRB(118, 16, 16, 14),
@@ -1474,12 +1367,7 @@ class _TodaysAppCard extends StatelessWidget {
                 top: 0,
                 bottom: 0,
                 width: 150,
-                child: Image.asset(
-                  KadakAssets.character(3),
-                  fit: BoxFit.cover,
-                  alignment: Alignment.topCenter,
-                  errorBuilder: (_, _, _) => const SizedBox.shrink(),
-                ),
+                child: _AbstractArt(tokens: tokens, size: 150),
               ),
               Positioned.fill(
                 child: DecoratedBox(
