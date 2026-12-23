@@ -223,44 +223,6 @@ class _HomeBody extends StatelessWidget {
           ],
         const SizedBox(height: 24),
         KadakSectionHeader(
-          title: 'Wallpaper Backgrounds',
-          subtitle: 'Anime aur abstract wallpapers',
-          icon: Icons.wallpaper,
-          tokens: tokens,
-          onViewAll: () => context.push('/wallpapers'),
-        ),
-        const SizedBox(height: 12),
-        SizedBox(
-          height: 168,
-          child: ListView.separated(
-            scrollDirection: Axis.horizontal,
-            itemCount: 12,
-            separatorBuilder: (_, _) => const SizedBox(width: 10),
-            itemBuilder: (context, i) => Material(
-              color: Colors.transparent,
-              child: InkWell(
-                onTap: () => context.push('/wallpapers'),
-                borderRadius: tokens.cardBorderRadius,
-                child: ClipRRect(
-                  borderRadius: tokens.cardBorderRadius,
-                  child: Image.asset(
-                    KadakAssets.wallpaper(i + 1),
-                    width: 96,
-                    height: 168,
-                    fit: BoxFit.cover,
-                    errorBuilder: (_, _, _) => Container(
-                      width: 96,
-                      height: 168,
-                      color: tokens.surface,
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
-        const SizedBox(height: 24),
-        KadakSectionHeader(
           title: 'Daily Updates',
           subtitle: 'Fresh apps, every day.',
           icon: Icons.new_releases,

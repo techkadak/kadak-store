@@ -4,6 +4,8 @@ import 'package:kadak_store/design_system/themes/kadak_themes.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:kadak_store/design_system/themes/theme_builder.dart';
 import 'package:kadak_store/design_system/tokens/kadak_tokens.dart';
+import 'package:kadak_store/features/downloads/download_experience.dart';
+import 'package:kadak_store/features/downloads/download_manager.dart';
 import 'package:kadak_store/features/downloads/update_popup.dart';
 import 'package:kadak_store/features/downloads/update_service.dart';
 import 'package:kadak_store/features/settings/settings_screen.dart';
@@ -322,6 +324,92 @@ void main() {
     expect(find.text('Maybe Later'), findsOneWidget);
     final heading = tester.widget<Text>(find.text('KADAK STORE'));
     expect(heading.style?.color, Colors.white);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Download panel asal progress/speed/ETA + Pause/Cancel', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(390, 844));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final task = DownloadTask(
+      slug: 'smarttube',
+      name: 'SmartTube',
+      url: 'https://example.com/app.apk',
+      version: '32.99s',
+      totalBytes: 30 * 1024 * 1024,
+      downloadedBytes: 18 * 1024 * 1024,
+      status: DownloadStatus.downloading,
+    )..speedBytesPerSecond = 3 * 1024 * 1024;
+    await tester.pumpWidget(
+      ProviderScope(
+        child: MaterialApp(
+          home: Scaffold(
+            body: Padding(
+              padding: const EdgeInsets.all(16),
+              child: DownloadExperiencePanel(
+                task: task,
+                tokens: KadakThemes.neonLime,
+                reduceMotion: true,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    expect(find.text('Downloading'), findsOneWidget);
+    expect(find.text('60%'), findsOneWidget);
+    expect(find.text('Pause'), findsOneWidget);
+    expect(find.text('Cancel'), findsOneWidget);
+    expect(find.textContaining('Estimated time'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Download Complete popup Install/Open/Share dikhata hai', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(390, 844));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final task = DownloadTask(
+      slug: 'smarttube',
+      name: 'SmartTube',
+      url: 'https://example.com/app.apk',
+      version: '32.99s',
+      totalBytes: 30 * 1024 * 1024,
+      downloadedBytes: 30 * 1024 * 1024,
+      status: DownloadStatus.completed,
+      filePath: '/data/files/downloads/smarttube.apk',
+    );
+    var installed = false;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: Builder(
+            builder: (context) => FilledButton(
+              onPressed: () => showDownloadCompletePopup(
+                context,
+                task: task,
+                tokens: KadakThemes.neonLime,
+                reduceMotion: true,
+                onInstall: () => installed = true,
+              ),
+              child: const Text('Kholo'),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('Kholo'));
+    await tester.pumpAndSettle();
+    expect(find.text('Download Complete!'), findsOneWidget);
+    expect(find.text('smarttube.apk'), findsOneWidget);
+    expect(find.text('Install Now'), findsOneWidget);
+    expect(find.text('Open File'), findsOneWidget);
+    expect(find.text('Share'), findsOneWidget);
+    await tester.tap(find.text('Install Now'));
+    await tester.pumpAndSettle();
+    expect(installed, isTrue);
     expect(tester.takeException(), isNull);
   });
 }

@@ -31,6 +31,7 @@ class DownloadTask {
     this.status = DownloadStatus.queued,
     this.filePath,
     this.error,
+    this.iconUrl,
   });
 
   final String slug;
@@ -42,6 +43,7 @@ class DownloadTask {
   DownloadStatus status;
   String? filePath;
   String? error;
+  final String? iconUrl;
   double speedBytesPerSecond = 0;
 
   Duration? get eta {
@@ -65,6 +67,7 @@ class DownloadTask {
     'downloadedBytes': downloadedBytes,
     'status': status.name,
     'filePath': filePath,
+    'iconUrl': iconUrl,
   };
 
   factory DownloadTask.fromJson(Map<String, dynamic> json) {
@@ -88,6 +91,7 @@ class DownloadTask {
       downloadedBytes: (json['downloadedBytes'] as num?)?.toInt() ?? 0,
       status: status,
       filePath: json['filePath'] as String?,
+      iconUrl: json['iconUrl'] as String?,
     );
   }
 }
@@ -185,6 +189,7 @@ class DownloadManager extends ChangeNotifier {
       url: app.apkUrl!,
       version: app.latestVersion,
       totalBytes: app.apkSizeBytes,
+      iconUrl: app.iconUrl,
     );
   }
 
@@ -195,6 +200,7 @@ class DownloadManager extends ChangeNotifier {
     required String url,
     String? version,
     int? totalBytes,
+    String? iconUrl,
   }) {
     for (final t in tasks) {
       if (t.slug == slug && t.version == version) {
@@ -220,6 +226,7 @@ class DownloadManager extends ChangeNotifier {
       url: url,
       version: version,
       totalBytes: totalBytes,
+      iconUrl: iconUrl,
       status: DownloadStatus.preparing,
     );
     tasks.insert(0, task);
@@ -457,6 +464,31 @@ abstract final class InstallerChannel {
       return (ok: false, reason: 'platform_error');
     } on MissingPluginException {
       return (ok: false, reason: 'no_installer');
+    }
+  }
+
+  /// Downloaded APK file manager/viewer mein kholo (Open File).
+  static Future<bool> openApkFile(String filePath) async {
+    try {
+      return await _channel.invokeMethod<bool>('openApkFile', {
+            'path': filePath,
+          }) ??
+          false;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// Downloaded APK Android share sheet se bhejo.
+  static Future<bool> shareApk(String filePath, String name) async {
+    try {
+      return await _channel.invokeMethod<bool>('shareApk', {
+            'path': filePath,
+            'name': name,
+          }) ??
+          false;
+    } catch (_) {
+      return false;
     }
   }
 

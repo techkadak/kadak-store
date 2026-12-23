@@ -48,7 +48,6 @@ void main() {
       KadakAssets.updateRobot,
       for (var i = 1; i <= 7; i++) KadakAssets.character(i),
       for (var i = 1; i <= 9; i++) KadakAssets.themeBackground(i),
-      for (var i = 1; i <= 12; i++) KadakAssets.wallpaper(i),
       for (var i = 1; i <= 3; i++) KadakAssets.member(i),
     ];
     for (final asset in assets) {

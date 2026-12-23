@@ -9,7 +9,7 @@ import '../../shared/models/catalog_app.dart';
 import '../../shared/providers/app_providers.dart';
 import '../../shared/widgets/buttons/kadak_buttons.dart';
 import '../../shared/widgets/cards/kadak_cards.dart';
-import '../../shared/widgets/progress/download_progress.dart';
+import 'download_experience.dart';
 import 'download_manager.dart';
 import 'install_flow.dart';
 import 'update_popup.dart';
@@ -122,121 +122,42 @@ class MyAppsScreen extends ConsumerWidget {
   }
 }
 
+/// My Apps download tile — App Details wala hi animated panel, wahi
+/// shared task, isliye progress dono jagah hamesha sync.
 class _DownloadTile extends ConsumerWidget {
   const _DownloadTile({required this.task, required this.tokens});
   final DownloadTask task;
   final KadakTokens tokens;
 
-  String get _statusLabel => switch (task.status) {
-    DownloadStatus.preparing => 'Preparing download...',
-    DownloadStatus.queued => 'Queue mein hai',
-    DownloadStatus.downloading => 'Download ho raha hai',
-    DownloadStatus.paused => 'Ruka hua hai',
-    DownloadStatus.completed => 'Download ho gaya',
-    DownloadStatus.failed => 'Fail ho gaya',
-    DownloadStatus.cancelled => 'Cancel ho gaya',
-  };
-
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final manager = ref.read(downloadManagerProvider);
-    return GlassCard(
-      tokens: tokens,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  task.name,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontWeight: FontWeight.w800,
-                    fontSize: 16,
-                  ),
-                ),
-              ),
-              Text(
-                _statusLabel,
-                style: TextStyle(color: tokens.accent, fontSize: 12),
-              ),
-            ],
-          ),
-          if (task.version != null)
-            Text(
-              'Version ${task.version}',
-              style: TextStyle(color: tokens.textSecondary, fontSize: 12),
-            ),
-          const SizedBox(height: 12),
-          DownloadProgressBar(
+    final reduceMotion = ref.watch(settingsProvider).reduceMotion;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        DownloadExperiencePanel(
+          task: task,
+          tokens: tokens,
+          reduceMotion: reduceMotion,
+          onInstall: () => installWithPermission(
+            context,
+            ref,
             tokens: tokens,
-            downloadedBytes: task.downloadedBytes,
-            totalBytes: task.totalBytes,
-            speedBytesPerSecond: task.speedBytesPerSecond,
+            filePath: task.filePath,
+            onRedownload: () => manager.resume(task),
           ),
-          if (task.error != null) ...[
-            const SizedBox(height: 8),
-            Text(task.error!, style: TextStyle(color: tokens.error)),
-          ],
-          const SizedBox(height: 14),
-          Wrap(
-            spacing: 10,
-            runSpacing: 10,
-            children: [
-              if (task.status == DownloadStatus.downloading)
-                SecondaryButton(
-                  label: 'Pause',
-                  tokens: tokens,
-                  icon: Icons.pause,
-                  onPressed: () => manager.pause(task),
-                ),
-              if (task.status == DownloadStatus.paused ||
-                  task.status == DownloadStatus.cancelled)
-                PrimaryButton(
-                  label: 'Resume',
-                  tokens: tokens,
-                  icon: Icons.play_arrow,
-                  onPressed: () => manager.resume(task),
-                ),
-              if (task.status == DownloadStatus.failed)
-                PrimaryButton(
-                  label: 'Retry',
-                  tokens: tokens,
-                  icon: Icons.refresh,
-                  onPressed: () => manager.retry(task),
-                ),
-              if (task.status == DownloadStatus.completed)
-                PrimaryButton(
-                  label: 'Install',
-                  tokens: tokens,
-                  icon: Icons.install_mobile,
-                  onPressed: () => installWithPermission(
-                    context,
-                    ref,
-                    tokens: tokens,
-                    filePath: task.filePath,
-                    onRedownload: () => manager.resume(task),
-                  ),
-                ),
-              if (task.status != DownloadStatus.completed)
-                SecondaryButton(
-                  label: 'Cancel',
-                  tokens: tokens,
-                  icon: Icons.close,
-                  onPressed: () => manager.cancel(task),
-                ),
-              SecondaryButton(
-                label: 'Remove',
-                tokens: tokens,
-                icon: Icons.delete_outline,
-                onPressed: () => manager.remove(task),
-              ),
-            ],
+          onRedownload: () => manager.resume(task),
+        ),
+        Align(
+          alignment: Alignment.centerRight,
+          child: TextButton.icon(
+            onPressed: () => manager.remove(task),
+            icon: const Icon(Icons.delete_outline, size: 18),
+            label: const Text('Remove'),
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }

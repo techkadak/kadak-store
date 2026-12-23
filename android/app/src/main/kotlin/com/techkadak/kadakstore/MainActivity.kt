@@ -33,6 +33,15 @@ class MainActivity : FlutterActivity() {
                         result.success(installApk(path))
                     }
                 }
+                "openApkFile" -> {
+                    val path = call.argument<String>("path")
+                    result.success(!path.isNullOrEmpty() && openApkFile(path))
+                }
+                "shareApk" -> {
+                    val path = call.argument<String>("path")
+                    val name = call.argument<String>("name") ?: "App"
+                    result.success(!path.isNullOrEmpty() && shareApk(path, name))
+                }
                 "openInstallSettings" -> result.success(openInstallSettings())
                 "appVersion" -> result.success(installedVersion(packageName))
                 "installedVersion" -> {
@@ -160,6 +169,59 @@ class MainActivity : FlutterActivity() {
         }
         return try {
             startActivity(intent)
+            true
+        } catch (e: Exception) {
+            false
+        }
+    }
+
+    /// Downloaded APK ko viewer/installer chooser mein kholo.
+    private fun openApkFile(path: String): Boolean {
+        val source = File(path)
+        if (!source.exists() || source.length() == 0L) return false
+        val staged = stageForInstall(source) ?: return false
+        val uri = try {
+            FileProvider.getUriForFile(this, "$packageName.fileprovider", staged)
+        } catch (e: Exception) {
+            return false
+        }
+        val intent = Intent(Intent.ACTION_VIEW).apply {
+            setDataAndType(uri, "application/vnd.android.package-archive")
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            clipData = ClipData.newRawUri("", uri)
+        }
+        return try {
+            startActivity(Intent.createChooser(intent, "APK kholo").apply {
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            })
+            true
+        } catch (e: Exception) {
+            false
+        }
+    }
+
+    /// Downloaded APK share sheet se bhejo (FileProvider URI, grant ke saath).
+    private fun shareApk(path: String, name: String): Boolean {
+        val source = File(path)
+        if (!source.exists() || source.length() == 0L) return false
+        val staged = stageForInstall(source) ?: return false
+        val uri = try {
+            FileProvider.getUriForFile(this, "$packageName.fileprovider", staged)
+        } catch (e: Exception) {
+            return false
+        }
+        val intent = Intent(Intent.ACTION_SEND).apply {
+            type = "application/vnd.android.package-archive"
+            putExtra(Intent.EXTRA_STREAM, uri)
+            putExtra(Intent.EXTRA_SUBJECT, "$name APK — Kadak Store")
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            clipData = ClipData.newRawUri("", uri)
+        }
+        return try {
+            startActivity(Intent.createChooser(intent, "$name APK share karo").apply {
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            })
             true
         } catch (e: Exception) {
             false

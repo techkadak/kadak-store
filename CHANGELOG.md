@@ -1,3 +1,13 @@
+## 5.2.0 — Download Experience + Wallpaper Section Removed
+
+- Wallpaper section poora hataya: home section, route, settings entry
+  aur gallery screen code gayab; assets pubspec se bahar.
+- Download experience reference jaisa: animated glass panel, asal
+  progress/speed/ETA, Pause/Resume/Cancel, Download Complete popup
+  (Install Now / Open File / Share), permission dialog, installer
+  status states (ready/waiting/failed), My Apps mein wahi panel sync.
+  Fake progress/data kabhi nahi, saare theme tokens se rang.
+
 ## 5.1.0 — Dark Popup + Play Store Details + Installer Fix
 
 - Follow & Like popup hamesha dark premium (#080D09/#111A12, neon lime),

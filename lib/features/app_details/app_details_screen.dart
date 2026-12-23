@@ -11,7 +11,7 @@ import '../../design_system/tokens/kadak_tokens.dart';
 import '../../shared/models/catalog_app.dart';
 import '../../shared/providers/app_providers.dart';
 import '../../shared/widgets/app_icon.dart';
-import '../../shared/widgets/progress/download_progress.dart';
+import '../downloads/download_experience.dart';
 import '../downloads/download_manager.dart';
 import '../downloads/install_flow.dart';
 
@@ -404,14 +404,58 @@ class _Stats extends StatelessWidget {
   }
 }
 
-/// Download panel — saare states isi screen par, My Apps same task.
-class _DownloadPanel extends ConsumerWidget {
+/// Download panel — reference jaisa animated panel, saare states isi
+/// screen par, My Apps mein wahi shared task sync rehta hai. Download
+/// complete hote hi success popup (Install Now/Open File/Share).
+class _DownloadPanel extends ConsumerStatefulWidget {
   const _DownloadPanel({required this.app, required this.tokens});
   final CatalogApp app;
   final KadakTokens tokens;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<_DownloadPanel> createState() => _DownloadPanelState();
+}
+
+class _DownloadPanelState extends ConsumerState<_DownloadPanel> {
+  DownloadStatus? _lastStatus;
+  bool _popupShown = false;
+
+  void _maybeShowComplete(DownloadTask? task, bool reduceMotion) {
+    if (task == null) return;
+    final was = _lastStatus;
+    _lastStatus = task.status;
+    if (task.status != DownloadStatus.completed) {
+      _popupShown = false;
+      return;
+    }
+    // Sirf asal transition par popup — screen dobara khulne par nahi.
+    if (_popupShown || was == null || was == DownloadStatus.completed) {
+      return;
+    }
+    _popupShown = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      showDownloadCompletePopup(
+        context,
+        task: task,
+        tokens: widget.tokens,
+        reduceMotion: reduceMotion,
+        onInstall: () => installWithPermission(
+          context,
+          ref,
+          tokens: widget.tokens,
+          filePath: task.filePath,
+          onRedownload: () =>
+              ref.read(downloadManagerProvider).startApp(widget.app),
+        ),
+      );
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final app = widget.app;
+    final tokens = widget.tokens;
     if (app.pcOnly || !app.hasDirectApk) {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -440,138 +484,45 @@ class _DownloadPanel extends ConsumerWidget {
     final manager = ref.watch(downloadManagerProvider);
     final task = manager.taskFor(app.slug, version: app.latestVersion);
     final reduceMotion = ref.watch(settingsProvider).reduceMotion;
-    Widget child;
+    _maybeShowComplete(task, reduceMotion);
     if (task == null || task.status == DownloadStatus.cancelled) {
-      child = Column(
-        key: const ValueKey('idle'),
+      return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           FilledButton.icon(
             onPressed: () => manager.startApp(app),
             icon: const Icon(Icons.download),
-            label: const Text('Download APK'),
+            label: Text(
+              app.apkSizeBytes != null
+                  ? 'Download APK (${formatBytes(app.apkSizeBytes)})'
+                  : 'Download APK',
+            ),
           ),
           const SizedBox(height: 6),
           Text(
             [
               formatBytes(app.apkSizeBytes),
               if (app.latestVersion != null) 'Version ${app.latestVersion}',
-            ].join('  •  '),
+            ].join('  \u2022  '),
             textAlign: TextAlign.center,
             style: TextStyle(color: tokens.textMuted, fontSize: 12),
           ),
         ],
       );
-    } else if (task.status == DownloadStatus.preparing ||
-        task.status == DownloadStatus.queued) {
-      child = FilledButton.icon(
-        key: const ValueKey('preparing'),
-        onPressed: null,
-        icon: const SizedBox(
-          width: 18,
-          height: 18,
-          child: CircularProgressIndicator(strokeWidth: 2),
-        ),
-        label: const Text('Preparing download...'),
-      );
-    } else if (task.status == DownloadStatus.completed) {
-      child = Column(
-        key: const ValueKey('completed'),
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            children: [
-              Icon(Icons.verified, color: tokens.success, size: 19),
-              const SizedBox(width: 7),
-              Text(
-                'Download Complete  •  ${formatBytes(task.totalBytes)}',
-                style: TextStyle(
-                  color: tokens.textPrimary,
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 10),
-          FilledButton.icon(
-            onPressed: () => installWithPermission(
-              context,
-              ref,
-              tokens: tokens,
-              filePath: task.filePath,
-              onRedownload: () => manager.startApp(app),
-            ),
-            icon: const Icon(Icons.install_mobile),
-            label: const Text('Install'),
-          ),
-        ],
-      );
-    } else if (task.status == DownloadStatus.failed) {
-      child = Column(
-        key: const ValueKey('failed'),
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(
-            task.error ?? 'Download fail hua.',
-            style: TextStyle(color: tokens.error),
-          ),
-          const SizedBox(height: 10),
-          FilledButton.icon(
-            onPressed: () => manager.retry(task),
-            icon: const Icon(Icons.refresh),
-            label: const Text('Retry'),
-          ),
-        ],
-      );
-    } else {
-      final paused = task.status == DownloadStatus.paused;
-      child = Column(
-        key: const ValueKey('downloading'),
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          DownloadProgressBar(
-            tokens: tokens,
-            downloadedBytes: task.downloadedBytes,
-            totalBytes: task.totalBytes,
-            speedBytesPerSecond: task.speedBytesPerSecond,
-          ),
-          if (task.eta != null && !paused)
-            Padding(
-              padding: const EdgeInsets.only(top: 4),
-              child: Text(
-                'Lagbhag ${task.eta!.inMinutes > 0 ? '${task.eta!.inMinutes} min ' : ''}${task.eta!.inSeconds % 60} sec bacha',
-                style: TextStyle(color: tokens.textSecondary, fontSize: 12),
-              ),
-            ),
-          const SizedBox(height: 10),
-          Row(
-            children: [
-              Expanded(
-                child: FilledButton.icon(
-                  onPressed: () =>
-                      paused ? manager.resume(task) : manager.pause(task),
-                  icon: Icon(paused ? Icons.play_arrow : Icons.pause),
-                  label: Text(paused ? 'Resume' : 'Pause'),
-                ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: OutlinedButton.icon(
-                  onPressed: () => manager.cancel(task),
-                  icon: const Icon(Icons.close),
-                  label: const Text('Cancel'),
-                ),
-              ),
-            ],
-          ),
-        ],
-      );
     }
-    return AnimatedSwitcher(
-      duration: reduceMotion
-          ? Duration.zero
-          : const Duration(milliseconds: 300),
-      child: child,
+    return DownloadExperiencePanel(
+      task: task,
+      tokens: tokens,
+      reduceMotion: reduceMotion,
+      icon: AppIcon(app: app, tokens: tokens, size: 58),
+      onInstall: () => installWithPermission(
+        context,
+        ref,
+        tokens: tokens,
+        filePath: task.filePath,
+        onRedownload: () => manager.startApp(app),
+      ),
+      onRedownload: () => manager.startApp(app),
     );
   }
 }
@@ -974,7 +925,7 @@ class _BottomBar extends ConsumerWidget {
       label = app.pcOnly ? 'Available on PC' : 'Official Page';
       action = () => _open(app.link.isNotEmpty ? app.link : app.downloadUrl);
     } else if (task?.status == DownloadStatus.completed) {
-      label = 'Install';
+      label = 'Install Now';
       action = () => installWithPermission(
         context,
         ref,

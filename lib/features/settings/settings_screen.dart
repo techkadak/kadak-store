@@ -125,13 +125,6 @@ class SettingsScreen extends ConsumerWidget {
               tokens: tokens,
               onTap: () => context.push('/themes'),
             ),
-            SettingsNavTile(
-              title: 'Wallpaper Backgrounds',
-              subtitle: '12 anime aur abstract wallpapers',
-              icon: Icons.wallpaper_outlined,
-              tokens: tokens,
-              onTap: () => context.push('/wallpapers'),
-            ),
             Text('Font', style: text.titleMedium),
             const SizedBox(height: 8),
             Wrap(

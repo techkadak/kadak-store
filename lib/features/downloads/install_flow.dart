@@ -12,6 +12,74 @@ void _snack(BuildContext context, String message) {
     ..showSnackBar(SnackBar(content: Text(message)));
 }
 
+/// Installer status states — ready / waiting / failed / cancelled-note.
+/// Installation successful kabhi fake nahi bolte; Android confirm kare
+/// tabhi asal hai, isliye waiting dialog sach batata hai.
+Future<void> showInstallerStatusDialog(
+  BuildContext context, {
+  required KadakTokens tokens,
+  required String title,
+  required String message,
+  required IconData icon,
+  String buttonLabel = 'Theek Hai',
+  VoidCallback? onButton,
+  String? secondLabel,
+  VoidCallback? onSecond,
+}) async {
+  if (!context.mounted) return;
+  await showDialog<void>(
+    context: context,
+    builder: (context) => AlertDialog(
+      backgroundColor: tokens.surface,
+      shape: RoundedRectangleBorder(
+        borderRadius: tokens.cardBorderRadius,
+        side: BorderSide(
+          color: tokens.accent.withValues(alpha: 0.55),
+          width: tokens.borderWidth,
+        ),
+      ),
+      title: Row(
+        children: [
+          Container(
+            width: 44,
+            height: 44,
+            decoration: BoxDecoration(
+              color: tokens.accent.withValues(alpha: 0.16),
+              shape: BoxShape.circle,
+            ),
+            child: Icon(icon, color: tokens.accent),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Text(
+              title,
+              style: const TextStyle(fontWeight: FontWeight.w900),
+            ),
+          ),
+        ],
+      ),
+      content: Text(message),
+      actions: [
+        if (secondLabel != null)
+          TextButton(
+            onPressed: () {
+              Navigator.of(context).pop();
+              onSecond?.call();
+            },
+            child: Text(secondLabel),
+          ),
+        FilledButton(
+          onPressed: () {
+            Navigator.of(context).pop();
+            onButton?.call();
+          },
+          child: Text(buttonLabel),
+        ),
+      ],
+    ),
+  );
+}
+
 /// Install flow — har haal mein feedback, dead button kabhi nahi.
 /// File gayab ho, permission na ho, ya installer na khule — user ko
 /// wajah aur agla step hamesha dikhta hai. Settings se wapas aane par
@@ -72,24 +140,42 @@ Future<bool> installWithPermission(
         result = await InstallerChannel.installApk(filePath);
       }
       if (context.mounted) {
-        _snack(
-          context,
-          result.ok
-              ? 'Android installer khul raha hai…'
-              : switch (result.reason) {
-                  'invalid_apk' =>
-                    'Ye file asal APK nahi hai ya adhoori hai, isliye '
-                        'installer nahi khula. Dobara Download karo.',
-                  'missing' => 'APK file nahi mili. Dobara Download karo.',
-                  'no_installer' =>
-                    'Phone par package installer nahi mila. Settings mein '
-                        'default installer check karo.',
-                  _ =>
-                    'Installer nahi khula (${result.reason}). App band '
-                        'karke phir kholo aur Install dabao; phir bhi na '
-                        'ho toh Dobara Download karo.',
-                },
-        );
+        if (result.ok) {
+          await showInstallerStatusDialog(
+            context,
+            tokens: tokens,
+            title: 'Waiting for Android Installer',
+            message:
+                'Android ka official installer khul raha hai. Wahan '
+                'Install confirm karo. Agar wahan Cancel dabao toh '
+                'installation cancelled mani jayegi — yahan se dobara '
+                'Install Now daba sakte ho.',
+            icon: Icons.install_mobile,
+          );
+        } else {
+          await showInstallerStatusDialog(
+            context,
+            tokens: tokens,
+            title: 'Installation Failed',
+            message: switch (result.reason) {
+              'invalid_apk' =>
+                'Ye file asal APK nahi hai ya adhoori hai, isliye '
+                    'installer nahi khula. Dobara Download karo.',
+              'missing' => 'APK file nahi mili. Dobara Download karo.',
+              'no_installer' =>
+                'Phone par package installer nahi mila. Settings mein '
+                    'default installer check karo.',
+              _ =>
+                'Installer nahi khula (${result.reason}). App band '
+                    'karke phir kholo aur Install dabao; phir bhi na '
+                    'ho toh Dobara Download karo.',
+            },
+            icon: Icons.error_outline,
+            buttonLabel: 'Dobara Download Karo',
+            onButton: onRedownload,
+            secondLabel: 'Baad Mein',
+          );
+        }
       }
       return result.ok;
     }
@@ -107,9 +193,25 @@ Future<bool> installWithPermission(
         borderRadius: tokens.cardBorderRadius,
         side: BorderSide(color: tokens.border, width: tokens.borderWidth),
       ),
-      title: const Text(
-        'Install permission chahiye',
-        style: TextStyle(fontWeight: FontWeight.w800),
+      title: Row(
+        children: [
+          Container(
+            width: 44,
+            height: 44,
+            decoration: BoxDecoration(
+              color: tokens.accent.withValues(alpha: 0.16),
+              shape: BoxShape.circle,
+            ),
+            child: Icon(Icons.shield_outlined, color: tokens.accent),
+          ),
+          const SizedBox(width: 12),
+          const Expanded(
+            child: Text(
+              'Install permission chahiye',
+              style: TextStyle(fontWeight: FontWeight.w900),
+            ),
+          ),
+        ],
       ),
       content: const Text(
         'Android settings mein Kadak Store ko "Install unknown apps" '

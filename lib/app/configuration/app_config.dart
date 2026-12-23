@@ -39,8 +39,6 @@ abstract final class KadakAssets {
   static String character(int n) => 'assets/characters/char-$n.webp';
   static String themeBackground(int n) =>
       'assets/themes/bg-${n.toString().padLeft(2, '0')}.webp';
-  static String wallpaper(int n) =>
-      'assets/wallpapers/wall-${n.toString().padLeft(2, '0')}.webp';
   static String member(int n) =>
       'assets/member/card-${n.toString().padLeft(2, '0')}.webp';
 }

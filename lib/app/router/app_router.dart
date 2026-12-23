@@ -16,7 +16,6 @@ import '../../features/downloads/download_manager.dart';
 import '../../features/downloads/update_popup.dart';
 import '../../features/settings/settings_screen.dart';
 import '../../features/social/follow_like_popup.dart';
-import '../../features/wallpapers/wallpaper_screen.dart';
 import '../../shared/providers/app_providers.dart';
 import '../../shared/widgets/navigation/kadak_bottom_nav.dart';
 
@@ -90,7 +89,6 @@ final appRouter = GoRouter(
     ),
     GoRoute(path: '/updates', builder: (_, _) => const UpdateCenterScreen()),
     GoRoute(path: '/themes', builder: (_, _) => const ThemesScreen()),
-    GoRoute(path: '/wallpapers', builder: (_, _) => const WallpaperScreen()),
     GoRoute(path: '/browser', builder: (_, _) => const BrowserScreen()),
     GoRoute(path: '/cleaner', builder: (_, _) => const CleanerScreen()),
   ],
