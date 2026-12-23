@@ -357,6 +357,31 @@ class DownloadManager extends ChangeNotifier {
         await sink.close();
       }
       if (!isCurrent()) return;
+      // Asal APK ZIP hota hai (PK magic). HTML error page download
+      // hokar "completed" ban jata tha aur installer khulta hi nahi tha.
+      if (await file.exists()) {
+        final raf = await file.open();
+        final head = await raf.read(4);
+        await raf.close();
+        final isZip =
+            head.length >= 4 &&
+            head[0] == 0x50 &&
+            head[1] == 0x4B &&
+            head[2] == 0x03 &&
+            head[3] == 0x04;
+        if (!isZip) {
+          task.status = DownloadStatus.failed;
+          task.error =
+              'Download hui file asal APK nahi hai. Retry karo, phir bhi '
+              'na ho toh Official Page se lo.';
+          task.speedBytesPerSecond = 0;
+          task.downloadedBytes = 0;
+          try {
+            await file.delete();
+          } catch (_) {}
+          return;
+        }
+      }
       final written = await file.exists() ? await file.length() : 0;
       if (written <= 0 ||
           (task.totalBytes != null &&
@@ -410,17 +435,28 @@ abstract final class InstallerChannel {
 
   /// APK install dialog kholo. Permission na ho toh settings khulti hai
   /// aur false milta hai.
-  static Future<bool> installApk(String filePath) async {
+  /// Installer khula ya nahi + asal wajah (missing / invalid_apk /
+  /// no_permission / no_installer / fileprovider / stage_failed).
+  static Future<({bool ok, String reason})> installApk(String filePath) async {
     try {
-      final result = await _channel.invokeMethod<bool>('installApk', {
+      final result = await _channel.invokeMethod<Object?>('installApk', {
         'path': filePath,
       });
-      return result ?? false;
+      if (result is Map) {
+        return (
+          ok: result['ok'] == true,
+          reason: result['reason']?.toString() ?? 'unknown',
+        );
+      }
+      if (result is bool) {
+        return (ok: result, reason: result ? 'opened' : 'unknown');
+      }
+      return (ok: false, reason: 'unknown');
     } on PlatformException catch (e) {
       AppLogger.error('Install handoff fail', e);
-      return false;
+      return (ok: false, reason: 'platform_error');
     } on MissingPluginException {
-      return false;
+      return (ok: false, reason: 'no_installer');
     }
   }
 

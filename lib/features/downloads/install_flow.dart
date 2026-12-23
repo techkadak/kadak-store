@@ -65,23 +65,33 @@ Future<bool> installWithPermission(
   manager.setInstallInProgress(true);
   try {
     if (await InstallerChannel.canInstall()) {
-      var opened = await InstallerChannel.installApk(filePath!);
-      if (!opened) {
+      var result = await InstallerChannel.installApk(filePath!);
+      if (!result.ok && result.reason != 'invalid_apk') {
         // Ek automatic retry — user ko 2-3 baar click na karna pade.
         await Future<void>.delayed(const Duration(milliseconds: 500));
-        opened = await InstallerChannel.installApk(filePath);
+        result = await InstallerChannel.installApk(filePath);
       }
       if (context.mounted) {
         _snack(
           context,
-          opened
+          result.ok
               ? 'Android installer khul raha hai…'
-              : 'Installer nahi khula. Wajah: phone ne APK file tak '
-                    'pahunch roki. App band karke phir kholo aur Install '
-                    'dabao; phir bhi na ho toh Dobara Download karo.',
+              : switch (result.reason) {
+                  'invalid_apk' =>
+                    'Ye file asal APK nahi hai ya adhoori hai, isliye '
+                        'installer nahi khula. Dobara Download karo.',
+                  'missing' => 'APK file nahi mili. Dobara Download karo.',
+                  'no_installer' =>
+                    'Phone par package installer nahi mila. Settings mein '
+                        'default installer check karo.',
+                  _ =>
+                    'Installer nahi khula (${result.reason}). App band '
+                        'karke phir kholo aur Install dabao; phir bhi na '
+                        'ho toh Dobara Download karo.',
+                },
         );
       }
-      return opened;
+      return result.ok;
     }
   } finally {
     manager.setInstallInProgress(false);
@@ -175,9 +185,15 @@ class _InstallResumeWatcherState extends ConsumerState<InstallResumeWatcher>
       manager.pendingInstallPath = null;
       manager.setInstallInProgress(true);
       try {
-        final opened = await InstallerChannel.installApk(pending);
-        if (!opened && mounted) {
-          _snack(context, 'Installer nahi khula. Install button phir dabao.');
+        final result = await InstallerChannel.installApk(pending);
+        if (!result.ok && mounted) {
+          _snack(
+            context,
+            result.reason == 'invalid_apk'
+                ? 'Ye file asal APK nahi hai. Dobara Download karo.'
+                : 'Installer nahi khula (${result.reason}). '
+                      'Install button phir dabao.',
+          );
         }
       } finally {
         manager.setInstallInProgress(false);

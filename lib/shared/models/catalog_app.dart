@@ -19,6 +19,19 @@ class CatalogApp {
     required this.apkSizeBytes,
     required this.latestVersion,
     this.platforms = const {'android'},
+    this.developer,
+    this.screenshots = const [],
+    this.rating,
+    this.reviewCount,
+    this.downloadCount,
+    this.ageRating,
+    this.updatedAt,
+    this.minAndroidVersion,
+    this.license,
+    this.privacyUrl,
+    this.websiteUrl,
+    this.features = const [],
+    this.whatsNew,
   });
 
   final String slug;
@@ -41,6 +54,27 @@ class CatalogApp {
   /// Asal platform — catalog field se, warna APK/category se andaza.
   /// 'android' / 'pc' — fake PC listing kabhi nahi banti.
   final Set<String> platforms;
+
+  /// Optional asal metadata — catalog mein ho tabhi UI mein dikhta hai.
+  final String? developer;
+  final List<String> screenshots;
+  final double? rating;
+  final int? reviewCount;
+  final int? downloadCount;
+  final String? ageRating;
+  final String? updatedAt;
+  final String? minAndroidVersion;
+  final String? license;
+  final String? privacyUrl;
+  final String? websiteUrl;
+  final List<String> features;
+  final String? whatsNew;
+
+  String get developerLabel =>
+      developer ??
+      (repo != null && repo!.contains('/')
+          ? repo!.split('/').first
+          : 'Official developer');
   bool get isAndroid => platforms.contains('android');
   bool get isPc => platforms.contains('pc');
   bool get pcOnly => isPc && !isAndroid;
@@ -68,6 +102,42 @@ class CatalogApp {
     }
 
     final apk = sn('apkUrl');
+    List<String> strList(List<String> keys) {
+      for (final k in keys) {
+        final v = json[k];
+        if (v is List) {
+          final out = v
+              .map((e) => e.toString().trim())
+              .where((e) => e.isNotEmpty)
+              .toList();
+          if (out.isNotEmpty) return out;
+        }
+        if (v is String && v.trim().isNotEmpty) return [v.trim()];
+      }
+      return const [];
+    }
+
+    double? dbl(List<String> keys) {
+      for (final k in keys) {
+        final v = json[k];
+        if (v is num) return v.toDouble();
+        if (v is String) {
+          final d = double.tryParse(v);
+          if (d != null) return d;
+        }
+      }
+      return null;
+    }
+
+    int? intv(List<String> keys) => dbl(keys)?.round();
+    String? firstSn(List<String> keys) {
+      for (final k in keys) {
+        final v = sn(k);
+        if (v != null) return v;
+      }
+      return null;
+    }
+
     final hay = '${s('category')} ${s('tag')} ${s('name')} ${s('description')}'
         .toLowerCase();
     final rawPlatforms = <String>{};
@@ -124,6 +194,33 @@ class CatalogApp {
       apkUrl: apk,
       apkSizeBytes: (json['apkSizeBytes'] as num?)?.toInt(),
       latestVersion: sn('latestVersion'),
+      developer: firstSn(['developer', 'developerName', 'author', 'publisher']),
+      screenshots: strList([
+        'screenshots',
+        'screenshotUrls',
+        'images',
+        'previewImages',
+      ]).where((u) => u.startsWith('https://')).toList(),
+      rating: dbl(['rating', 'averageRating', 'stars']),
+      reviewCount: intv(['reviewCount', 'reviewsCount', 'ratingCount']),
+      downloadCount: intv(['downloadCount', 'downloads', 'installs']),
+      ageRating: firstSn(['ageRating', 'contentRating', 'age']),
+      updatedAt: firstSn([
+        'updatedAt',
+        'lastUpdated',
+        'releaseDate',
+        'updated',
+      ]),
+      minAndroidVersion: firstSn([
+        'minAndroidVersion',
+        'minAndroid',
+        'requiresAndroid',
+      ]),
+      license: firstSn(['license', 'licence']),
+      privacyUrl: firstSn(['privacyUrl', 'privacyPolicy', 'privacy']),
+      websiteUrl: firstSn(['websiteUrl', 'website', 'homepage']),
+      features: strList(['features', 'keyFeatures', 'highlights']),
+      whatsNew: firstSn(['whatsNew', 'releaseNotes', 'changelog']),
     );
   }
 }

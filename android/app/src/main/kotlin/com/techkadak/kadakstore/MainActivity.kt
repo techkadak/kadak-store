@@ -1,5 +1,6 @@
 package com.techkadak.kadakstore
 
+import android.content.ClipData
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
@@ -10,6 +11,7 @@ import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 import java.io.File
+import java.io.FileOutputStream
 
 /// Native entry point. Kotlin sirf wahan jahan Flutter plugin sahi kaam
 /// nahi kar sakta: APK installer handoff (FileProvider + official
@@ -26,7 +28,7 @@ class MainActivity : FlutterActivity() {
                 "installApk" -> {
                     val path = call.argument<String>("path")
                     if (path.isNullOrEmpty()) {
-                        result.success(false)
+                        result.success(mapOf("ok" to false, "reason" to "missing"))
                     } else {
                         result.success(installApk(path))
                     }
@@ -50,39 +52,113 @@ class MainActivity : FlutterActivity() {
         }
     }
 
-    private fun installApk(path: String): Boolean {
-        val file = File(path)
-        if (!file.exists() || file.length() == 0L) return false
-        if (!canRequestInstall()) return false
-        // Pehle seedha file se, woh fail ho (FileProvider root mismatch —
-        // documents folder file_paths mein nahi tha, isliye 2-3 click par
-        // bhi installer nahi khulta tha) toh cache mein copy karke.
-        return openInstaller(file) || run {
-            try {
-                val dir = File(cacheDir, "install").apply { mkdirs() }
-                val copy = File(dir, file.name)
-                file.inputStream().use { input ->
-                    copy.outputStream().use { input.copyTo(it) }
-                }
-                openInstaller(copy)
-            } catch (e: Exception) {
-                false
+    /// Reason ke saath result — Dart user ko asal wajah dikhata hai.
+    /// Pehle sirf true/false milta tha, isliye "installer nahi khula"
+    /// ke aage kuch pata nahi chalta tha.
+    private fun installApk(path: String): Map<String, Any> {
+        val source = File(path)
+        if (!source.exists() || source.length() == 0L) {
+            return mapOf("ok" to false, "reason" to "missing")
+        }
+        if (!canRequestInstall()) {
+            return mapOf("ok" to false, "reason" to "no_permission")
+        }
+        // Asal APK hai ya nahi — HTML error page / adhoori file /
+        // split bundle installer khol hi nahi pata.
+        if (!isValidApk(source)) {
+            return mapOf("ok" to false, "reason" to "invalid_apk")
+        }
+        // Hamesha cache/install mein saaf .apk naam se copy karo:
+        // FileProvider root mismatch aur ajeeb filename dono khatam.
+        val staged = stageForInstall(source)
+            ?: return mapOf("ok" to false, "reason" to "stage_failed")
+        if (!isValidApk(staged)) {
+            return mapOf("ok" to false, "reason" to "invalid_apk")
+        }
+        val uri = try {
+            FileProvider.getUriForFile(this, "$packageName.fileprovider", staged)
+        } catch (e: Exception) {
+            return mapOf("ok" to false, "reason" to "fileprovider")
+        }
+        // Pehle ACTION_VIEW, phir ACTION_INSTALL_PACKAGE — kuch OEM
+        // ROMs ek ko rokte hain, dusra chal jata hai.
+        for (action in listOf(Intent.ACTION_VIEW, Intent.ACTION_INSTALL_PACKAGE)) {
+            if (openInstaller(action, uri)) {
+                return mapOf("ok" to true, "reason" to "opened")
             }
+        }
+        return mapOf("ok" to false, "reason" to "no_installer")
+    }
+
+    private fun isValidApk(file: File): Boolean {
+        return try {
+            val info = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                packageManager.getPackageArchiveInfo(
+                    file.absolutePath,
+                    PackageManager.PackageInfoFlags.of(0)
+                )
+            } else {
+                @Suppress("DEPRECATION")
+                packageManager.getPackageArchiveInfo(file.absolutePath, 0)
+            }
+            info != null && !info.packageName.isNullOrEmpty()
+        } catch (e: Exception) {
+            false
         }
     }
 
-    private fun openInstaller(file: File): Boolean {
+    private fun stageForInstall(source: File): File? {
         return try {
-            val uri = FileProvider.getUriForFile(
-                this,
-                "$packageName.fileprovider",
-                file
-            )
-            val intent = Intent(Intent.ACTION_VIEW).apply {
-                setDataAndType(uri, "application/vnd.android.package-archive")
-                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                clipData = android.content.ClipData.newRawUri("", uri)
+            val dir = File(cacheDir, "install").apply { mkdirs() }
+            val safe = source.nameWithoutExtension
+                .replace(Regex("[^A-Za-z0-9_-]"), "_")
+                .ifEmpty { "kadak-app" }
+            val copy = File(dir, "$safe.apk")
+            if (source.absolutePath != copy.absolutePath) {
+                source.inputStream().use { input ->
+                    FileOutputStream(copy).use { output ->
+                        input.copyTo(output)
+                        output.flush()
+                        output.fd.sync()
+                    }
+                }
             }
+            copy.setReadable(true, false)
+            if (copy.length() == source.length()) copy else null
+        } catch (e: Exception) {
+            null
+        }
+    }
+
+    private fun openInstaller(action: String, uri: Uri): Boolean {
+        val intent = Intent(action).apply {
+            setDataAndType(uri, "application/vnd.android.package-archive")
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            clipData = ClipData.newRawUri("", uri)
+            if (action == Intent.ACTION_INSTALL_PACKAGE) {
+                putExtra(Intent.EXTRA_NOT_UNKNOWN_SOURCE, true)
+                putExtra(Intent.EXTRA_RETURN_RESULT, false)
+            }
+        }
+        // Installer package ko URI padhne ki saaf permission do —
+        // sirf flag kuch OEM par kaafi nahi hota.
+        try {
+            val resolved = packageManager.queryIntentActivities(
+                intent, PackageManager.MATCH_DEFAULT_ONLY
+            )
+            if (resolved.isEmpty()) return false
+            for (info in resolved) {
+                grantUriPermission(
+                    info.activityInfo.packageName,
+                    uri,
+                    Intent.FLAG_GRANT_READ_URI_PERMISSION
+                )
+            }
+        } catch (e: Exception) {
+            // Query fail ho toh bhi startActivity try karo.
+        }
+        return try {
             startActivity(intent)
             true
         } catch (e: Exception) {

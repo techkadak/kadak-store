@@ -161,8 +161,6 @@ class _SocialMediaActionButtonState extends State<SocialMediaActionButton> {
   @override
   Widget build(BuildContext context) {
     final label = widget.label;
-    final light = widget.light;
-    final tokens = widget.tokens;
     final icon = widget.icon;
     final iconColor = widget.iconColor;
     return Semantics(
@@ -176,16 +174,9 @@ class _SocialMediaActionButtonState extends State<SocialMediaActionButton> {
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 12),
             decoration: BoxDecoration(
-              color: light
-                  ? Colors.white.withValues(alpha: 0.75)
-                  : Colors.white.withValues(alpha: 0.06),
+              color: const Color(0xFF19251A),
               borderRadius: BorderRadius.circular(16),
-              border: Border.all(
-                color: light
-                    ? const Color(0xFFE2E6F0)
-                    : tokens.accent.withValues(alpha: 0.55),
-                width: 1.2,
-              ),
+              border: Border.all(color: const Color(0xFF344B29), width: 1.2),
             ),
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -200,7 +191,7 @@ class _SocialMediaActionButtonState extends State<SocialMediaActionButton> {
                     fontSize: 11.5,
                     height: 1.15,
                     fontWeight: FontWeight.w700,
-                    color: light ? const Color(0xFF1B2233) : Colors.white,
+                    color: Colors.white,
                   ),
                 ),
               ],
@@ -263,7 +254,7 @@ class _FollowLikePopupState extends State<FollowLikePopup>
   Widget build(BuildContext context) {
     final tokens = widget.tokens;
     final variant = PopupThemeRegistry.variantFor(tokens);
-    final light = variant == PopupVariant.minimalIos;
+    final light = false; // hamesha dark premium surface, text readable
     final curved = CurvedAnimation(
       parent: _controller,
       curve: Curves.easeOutCubic,
@@ -335,10 +326,17 @@ class _FollowLikePopupState extends State<FollowLikePopup>
       PopupVariant.cyberpunk => 'SUPPORT\nTECH KADAK',
       PopupVariant.neonGlass => 'Support\nTech Kadak!',
     };
-    final fg = light ? const Color(0xFF141A2A) : Colors.white;
-    final sub = light
-        ? const Color(0xFF5A6478)
-        : Colors.white.withValues(alpha: 0.78);
+    const fg = Colors.white;
+    const sub = Color(0xFFB8C5B5);
+    // Variant accent — surface hamesha dark, sirf accent badalta hai.
+    final accent = switch (variant) {
+      PopupVariant.neonGlass => const Color(0xFFA7F000),
+      PopupVariant.liquidGlass => const Color(0xFF7CCB27),
+      PopupVariant.anime => const Color(0xFFFF8A3D),
+      PopupVariant.pixelRetro => const Color(0xFFFFD23D),
+      PopupVariant.minimalIos => const Color(0xFFA7F000),
+      PopupVariant.cyberpunk => const Color(0xFF00E5FF),
+    };
 
     Widget staggered(int i, Widget child) {
       final start = 0.55 + i * 0.12;
@@ -355,31 +353,19 @@ class _FollowLikePopupState extends State<FollowLikePopup>
     return Container(
       constraints: const BoxConstraints(maxWidth: 400),
       decoration: BoxDecoration(
-        gradient: light
-            ? const LinearGradient(
-                colors: [Color(0xFFFFFFFF), Color(0xFFEAF0FA)],
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-              )
-            : LinearGradient(
-                colors: [
-                  tokens.backgroundElevated,
-                  tokens.surface,
-                  tokens.background,
-                ],
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-              ),
+        gradient: const LinearGradient(
+          colors: [Color(0xFF111A12), Color(0xFF080D09)],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
         borderRadius: BorderRadius.circular(radius),
         border: Border.all(
-          color: light ? const Color(0xFFDCE3F2) : tokens.accent,
+          color: accent,
           width: variant == PopupVariant.pixelRetro ? 2.4 : 1.6,
         ),
         boxShadow: [
           BoxShadow(
-            color: (light ? Colors.black : tokens.accent).withValues(
-              alpha: light ? 0.22 : 0.45,
-            ),
+            color: accent.withValues(alpha: 0.35),
             blurRadius: 34,
             offset: const Offset(0, 14),
           ),
@@ -388,21 +374,6 @@ class _FollowLikePopupState extends State<FollowLikePopup>
       clipBehavior: Clip.antiAlias,
       child: Stack(
         children: [
-          if (!light)
-            Positioned(
-              right: -18,
-              top: 34,
-              child: Opacity(
-                opacity: 0.9,
-                child: Image.asset(
-                  KadakAssetsHero.forVariant(variant),
-                  width: 132,
-                  height: 132,
-                  fit: BoxFit.cover,
-                  errorBuilder: (_, _, _) => const SizedBox.shrink(),
-                ),
-              ),
-            ),
           Padding(
             padding: const EdgeInsets.fromLTRB(22, 20, 22, 20),
             child: Column(
@@ -436,7 +407,7 @@ class _FollowLikePopupState extends State<FollowLikePopup>
                 ),
                 const SizedBox(height: 14),
                 Padding(
-                  padding: EdgeInsets.only(right: light ? 0 : 96),
+                  padding: EdgeInsets.zero,
                   child: Text(
                     heading,
                     style: TextStyle(
@@ -450,7 +421,7 @@ class _FollowLikePopupState extends State<FollowLikePopup>
                       shadows: variant == PopupVariant.cyberpunk
                           ? [
                               Shadow(
-                                color: tokens.accent.withValues(alpha: 0.8),
+                                color: accent.withValues(alpha: 0.8),
                                 blurRadius: 16,
                               ),
                             ]
@@ -460,14 +431,25 @@ class _FollowLikePopupState extends State<FollowLikePopup>
                 ),
                 const SizedBox(height: 10),
                 Padding(
-                  padding: EdgeInsets.only(right: light ? 0 : 96),
+                  padding: EdgeInsets.zero,
                   child: Text(
                     'Follow & Like to get latest apps, updates, themes '
                     'and exclusive content.',
                     style: TextStyle(fontSize: 13.5, height: 1.35, color: sub),
                   ),
                 ),
-                const SizedBox(height: 20),
+                const SizedBox(height: 16),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(16),
+                  child: Image.asset(
+                    KadakAssetsHero.forVariant(variant),
+                    height: 104,
+                    width: double.infinity,
+                    fit: BoxFit.cover,
+                    errorBuilder: (_, _, _) => const SizedBox.shrink(),
+                  ),
+                ),
+                const SizedBox(height: 18),
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -520,10 +502,8 @@ class _FollowLikePopupState extends State<FollowLikePopup>
                   FilledButton(
                     onPressed: () => openSocialUrl(AppConfig.instagramUrl),
                     style: FilledButton.styleFrom(
-                      backgroundColor: light
-                          ? const Color(0xFF2F7BFF)
-                          : tokens.accent,
-                      foregroundColor: light ? Colors.white : tokens.onAccent,
+                      backgroundColor: accent,
+                      foregroundColor: const Color(0xFF080D09),
                       padding: const EdgeInsets.symmetric(vertical: 16),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(
@@ -542,11 +522,7 @@ class _FollowLikePopupState extends State<FollowLikePopup>
                 Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Icon(
-                      Icons.card_giftcard,
-                      size: 17,
-                      color: light ? const Color(0xFF2F7BFF) : tokens.accent,
-                    ),
+                    Icon(Icons.card_giftcard, size: 17, color: accent),
                     const SizedBox(width: 7),
                     Flexible(
                       child: Text(

@@ -1,3 +1,16 @@
+## 5.1.0 — Dark Popup + Play Store Details + Installer Fix
+
+- Follow & Like popup hamesha dark premium (#080D09/#111A12, neon lime),
+  cream theme par bhi saara text readable; 3D flip + 6 variants barkarar.
+- App Details Play Store style: share/menu, asal stats, download panel
+  saare states, screenshots fullscreen zoom (asal hi), About Read More,
+  features metadata se, reviews asal nahi toh empty, developer/similar
+  asal catalog se, bottom action bar, PC par APK button nahi.
+- Installer asal fix: Android 11+ package-visibility queries, APK
+  validity check, cache mein staged copy, URI grant har installer ko,
+  ACTION_VIEW + ACTION_INSTALL_PACKAGE dono, wajah ke saath error.
+  Download par PK magic check — HTML file completed nahi banti.
+
 ## 5.0.0 — Install Fix + Source Pack Merge
 
 - 🔧 Install ek click par khulega — asal wajah mili: download file documents folder mein thi jahan se Android installer ko permission nahi milti thi, isliye 2-3 click par bhi kuch nahi hota tha. Ab file sahi folder mein jaati hai, purani file ho toh cache copy se installer khulta hai, aur ek automatic retry bhi hai

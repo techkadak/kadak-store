@@ -409,4 +409,23 @@ void main() {
     expect(await apk.exists(), isFalse);
     await dir.delete(recursive: true);
   });
+
+  test('Catalog asal metadata parse, fake rating nahi banta', () {
+    final app = CatalogApp.fromJson({
+      'slug': 'x',
+      'name': 'X',
+      'category': 'Video',
+      'developer': 'Dev',
+      'screenshots': ['https://e.com/a.png', 'http://bad'],
+      'rating': 4.5,
+      'reviewCount': 12,
+      'license': 'GPL-3.0',
+    });
+    expect(app.developerLabel, 'Dev');
+    expect(app.screenshots, ['https://e.com/a.png']);
+    expect(app.rating, 4.5);
+    final bare = CatalogApp.fromJson({'slug': 'y', 'name': 'Y'});
+    expect(bare.rating, isNull);
+    expect(bare.screenshots, isEmpty);
+  });
 }

@@ -308,4 +308,20 @@ void main() {
     expect(later, isTrue);
     expect(find.text('Kadak Store v9.9.9'), findsNothing);
   });
+
+  testWidgets('Popup cream theme par bhi dark readable hai', (tester) async {
+    await tester.binding.setSurfaceSize(const Size(390, 844));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final cream = KadakThemes.all.firstWhere((t) => t.name.contains('Cream'));
+    await tester.pumpWidget(
+      MaterialApp(home: FollowLikePopup(tokens: cream, reduceMotion: true)),
+    );
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.text('KADAK STORE'), findsOneWidget);
+    expect(find.text('Follow & Like Now  →'), findsOneWidget);
+    expect(find.text('Maybe Later'), findsOneWidget);
+    final heading = tester.widget<Text>(find.text('KADAK STORE'));
+    expect(heading.style?.color, Colors.white);
+    expect(tester.takeException(), isNull);
+  });
 }
