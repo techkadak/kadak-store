@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:kadak_store/app/configuration/app_config.dart';
 import 'package:kadak_store/design_system/themes/kadak_themes.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:kadak_store/design_system/themes/theme_builder.dart';
@@ -31,13 +32,7 @@ void main() {
         ),
       ),
     );
-    for (final label in [
-      'Home',
-      'Explore',
-      'Categories',
-      'My Apps',
-      'Settings',
-    ]) {
+    for (final label in ['Today', 'Apps', 'Games', 'Search', 'My Apps']) {
       expect(find.text(label), findsOneWidget);
     }
     expect(tester.takeException(), isNull);
@@ -411,5 +406,15 @@ void main() {
     await tester.pumpAndSettle();
     expect(installed, isTrue);
     expect(tester.takeException(), isNull);
+  });
+
+  test('Rauba Bhai banners upload order mein 5 hain', () {
+    expect(KadakAssets.raubaBhaiBanners, [
+      'assets/banners/rauba-bhai-1.jpg',
+      'assets/banners/rauba-bhai-2.jpg',
+      'assets/banners/rauba-bhai-3.jpg',
+      'assets/banners/rauba-bhai-4.jpg',
+      'assets/banners/rauba-bhai-5.jpg',
+    ]);
   });
 }

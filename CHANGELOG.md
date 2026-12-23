@@ -1,3 +1,19 @@
+## 5.3.0 — Today Home + Rauba Bhai Banner Carousel
+
+- Home reference style: Kadak Store / Today heading, header ke neeche
+  Rohit ke 5 Rauba Bhai banners ka hero carousel (upload order,
+  artwork unchanged, mascot crop nahi), 5 second auto-slide, swipe
+  par pause, tappable indicators.
+- New & Updated Apps Get cards asal catalog se, Productivity
+  Boosters collection banner asal count ke saath, Browse by
+  Categories rang-birange tiles — har tile asal list kholta hai.
+- Bottom nav reference jaisa: Today / Apps / Games / Search /
+  My Apps; Settings avatar se khulta hai.
+- App Details reference se aur match: tagline + platform/open-source
+  chips, Details/Screenshots/Reviews/Related tabs (asal section par
+  scroll), What's New card sirf asal release notes par, download
+  button ke saath official-source menu. Fake rating/downloads nahi.
+
 ## 5.2.0 — Download Experience + Wallpaper Section Removed
 
 - Wallpaper section poora hataya: home section, route, settings entry

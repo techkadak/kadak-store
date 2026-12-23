@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -13,8 +15,9 @@ import '../../shared/widgets/cards/kadak_cards.dart';
 import '../../shared/widgets/effects/kadak_effects.dart';
 import '../onboarding/onboarding_screens.dart';
 
-/// Home — reference structure: header, Hi Rohit, search, ticker,
-/// highlight hero, 6 tiles, Today's New Apps, Trending, sections.
+/// Home — Today reference: Kadak Store header, Today heading, Rauba
+/// Bhai banner carousel, search/ticker, New & Updated Get cards,
+/// Collection banner, Browse by Categories, phir asal sections.
 class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
 
@@ -83,19 +86,22 @@ class _HomeBody extends StatelessWidget {
     final daily = catalog.dailyUpdates.take(10).toList();
     final newToday = catalog.newToday;
     final top3 = catalog.leaderboard(limit: 3);
-    final heroApps = catalog.trendingApps.isNotEmpty
-        ? catalog.trendingApps.take(5).toList()
-        : catalog.dailyUpdates.take(5).toList();
     final todaysApps = newToday.isNotEmpty
         ? newToday
         : catalog.dailyUpdates.take(8).toList();
+    final newAndUpdated = catalog.dailyUpdates.take(8).toList();
     return ListView(
       padding: const EdgeInsets.fromLTRB(18, 14, 18, 28),
       children: [
         _Header(tokens: tokens),
+        const SizedBox(height: 10),
+        _TodayHeading(tokens: tokens),
         const SizedBox(height: 16),
-        _Greeting(tokens: tokens),
-        const SizedBox(height: 14),
+        AnimatedKadakCard(
+          tokens: tokens,
+          child: _RaubaBhaiBannerCarousel(tokens: tokens),
+        ),
+        const SizedBox(height: 16),
         _SearchPill(tokens: tokens),
         const SizedBox(height: 12),
         _Ticker(
@@ -103,32 +109,28 @@ class _HomeBody extends StatelessWidget {
           label: newToday.isNotEmpty ? 'New Apps Today:' : 'Latest Apps:',
           apps: todaysApps.take(6).toList(),
         ),
-        const SizedBox(height: 16),
-        AnimatedKadakCard(
+        const SizedBox(height: 24),
+        _ReferenceSectionHeader(
+          title: 'New & Updated Apps',
           tokens: tokens,
-          child: _HeroHighlight(
-            tokens: tokens,
-            count: heroApps.length >= 10 ? 10 : heroApps.length,
-          ),
-        ),
-        const SizedBox(height: 16),
-        _Tiles(tokens: tokens),
-        const SizedBox(height: 22),
-        KadakSectionHeader(
-          title: newToday.isNotEmpty ? "Today's New Apps" : 'Latest Apps',
-          subtitle: newToday.isNotEmpty
-              ? '${newToday.length} naye apps aaj • asal catalog se'
-              : 'Sabse naye catalog apps',
-          icon: Icons.local_fire_department,
-          tokens: tokens,
-          onViewAll: () => context.push('/list/daily'),
+          onSeeAll: () => context.push('/list/daily'),
         ),
         const SizedBox(height: 12),
-        _TodaysAppsCarousel(
-          apps: todaysApps,
+        _GetAppsRow(
+          apps: newAndUpdated,
           tokens: tokens,
           onDownload: onDownload,
         ),
+        const SizedBox(height: 22),
+        _CollectionBanner(catalog: catalog, tokens: tokens),
+        const SizedBox(height: 24),
+        _ReferenceSectionHeader(
+          title: 'Browse by Categories',
+          tokens: tokens,
+          onSeeAll: () => context.push('/categories'),
+        ),
+        const SizedBox(height: 12),
+        _BrowseCategories(catalog: catalog, tokens: tokens),
         const SizedBox(height: 22),
         KadakSectionHeader(
           title: 'Trending Apps',
@@ -337,8 +339,8 @@ class _Header extends ConsumerWidget {
               onTap: onTap,
               customBorder: const CircleBorder(),
               child: Container(
-                width: 46,
-                height: 46,
+                width: 42,
+                height: 42,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
                   color: tokens.cardColor,
@@ -347,7 +349,7 @@ class _Header extends ConsumerWidget {
                     width: 1.3,
                   ),
                 ),
-                child: Icon(icon, size: 22, color: tokens.accent),
+                child: Icon(icon, size: 20, color: tokens.accent),
               ),
             ),
           ),
@@ -370,55 +372,19 @@ class _Header extends ConsumerWidget {
 
     return Row(
       children: [
-        const KadakLogo(size: 46),
+        const KadakLogo(size: 38),
         const SizedBox(width: 10),
         Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              FittedBox(
-                fit: BoxFit.scaleDown,
-                alignment: Alignment.centerLeft,
-                child: Text.rich(
-                  TextSpan(
-                    children: [
-                      TextSpan(
-                        text: 'KADAK ',
-                        style: TextStyle(
-                          fontFamily: tokens.headingFontFamily,
-                          fontSize: 21,
-                          fontWeight: FontWeight.w900,
-                          fontStyle: FontStyle.italic,
-                          color: tokens.textPrimary,
-                        ),
-                      ),
-                      TextSpan(
-                        text: 'STORE',
-                        style: TextStyle(
-                          fontFamily: tokens.headingFontFamily,
-                          fontSize: 21,
-                          fontWeight: FontWeight.w900,
-                          fontStyle: FontStyle.italic,
-                          color: tokens.accent,
-                        ),
-                      ),
-                    ],
-                  ),
-                  maxLines: 1,
-                ),
-              ),
-              Text(
-                'BY TECH KADAK',
-                maxLines: 1,
-                style: TextStyle(
-                  fontSize: 10,
-                  letterSpacing: 2.2,
-                  fontWeight: FontWeight.w700,
-                  color: tokens.textSecondary,
-                ),
-              ),
-            ],
+          child: Text(
+            'Kadak Store',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontFamily: tokens.headingFontFamily,
+              fontSize: 17,
+              fontWeight: FontWeight.w700,
+              color: tokens.textPrimary,
+            ),
           ),
         ),
         circleButton(
@@ -426,18 +392,18 @@ class _Header extends ConsumerWidget {
           'Themes',
           () => context.push('/themes'),
         ),
-        const SizedBox(width: 9),
+        const SizedBox(width: 8),
         circleButton(
           Icons.notifications_none,
           'Updates',
           () => context.push('/updates'),
           dot: active > 0,
         ),
-        const SizedBox(width: 9),
+        const SizedBox(width: 8),
         Material(
           color: Colors.transparent,
           child: InkWell(
-            onTap: () => context.go('/settings'),
+            onTap: () => context.push('/settings'),
             customBorder: const CircleBorder(),
             child: Container(
               width: 46,
@@ -461,8 +427,8 @@ class _Header extends ConsumerWidget {
   }
 }
 
-class _Greeting extends StatelessWidget {
-  const _Greeting({required this.tokens});
+class _TodayHeading extends StatelessWidget {
+  const _TodayHeading({required this.tokens});
   final KadakTokens tokens;
 
   @override
@@ -470,39 +436,541 @@ class _Greeting extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text.rich(
-          TextSpan(
-            children: [
-              TextSpan(
-                text: 'Hi ',
-                style: TextStyle(
-                  fontFamily: tokens.headingFontFamily,
-                  fontSize: 30,
-                  fontWeight: FontWeight.w900,
-                  color: tokens.textPrimary,
+        Text(
+          'Today',
+          style: TextStyle(
+            fontFamily: tokens.headingFontFamily,
+            fontSize: 42,
+            height: 1.05,
+            fontWeight: FontWeight.w900,
+            color: tokens.textPrimary,
+          ),
+        ),
+        const SizedBox(height: 2),
+        Text(
+          'Hi Rohit 👋 • Discover new, useful & powerful apps',
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: TextStyle(fontSize: 13, color: tokens.textSecondary),
+        ),
+      ],
+    );
+  }
+}
+
+/// Rohit ke 5 Rauba Bhai banners — upload order, artwork unchanged.
+/// 5 second auto-slide, swipe/touch par pause (15 second baad resume),
+/// tappable indicators. BoxFit.contain + asal 2:1 ratio: mascot crop nahi.
+class _RaubaBhaiBannerCarousel extends StatefulWidget {
+  const _RaubaBhaiBannerCarousel({required this.tokens});
+  final KadakTokens tokens;
+
+  @override
+  State<_RaubaBhaiBannerCarousel> createState() =>
+      _RaubaBhaiBannerCarouselState();
+}
+
+class _RaubaBhaiBannerCarouselState extends State<_RaubaBhaiBannerCarousel> {
+  final _controller = PageController();
+  Timer? _autoTimer;
+  Timer? _resumeTimer;
+  int _page = 0;
+  bool _paused = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _startAuto();
+  }
+
+  void _startAuto() {
+    _autoTimer?.cancel();
+    _autoTimer = Timer.periodic(const Duration(seconds: 5), (_) {
+      if (!mounted || _paused || !_controller.hasClients) return;
+      if (MediaQuery.disableAnimationsOf(context)) return;
+      final next = (_page + 1) % KadakAssets.raubaBhaiBanners.length;
+      _controller.animateToPage(
+        next,
+        duration: const Duration(milliseconds: 550),
+        curve: Curves.easeInOutCubic,
+      );
+    });
+  }
+
+  void _pauseForSwipe() {
+    _paused = true;
+    _resumeTimer?.cancel();
+    _resumeTimer = Timer(const Duration(seconds: 15), () {
+      if (mounted) setState(() => _paused = false);
+    });
+  }
+
+  @override
+  void dispose() {
+    _autoTimer?.cancel();
+    _resumeTimer?.cancel();
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = widget.tokens;
+    return Column(
+      children: [
+        Container(
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(26),
+            border: Border.all(
+              color: tokens.accent.withValues(alpha: 0.8),
+              width: 1.6,
+            ),
+            boxShadow: tokens.shadow(strong: true),
+            color: Colors.black,
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: AspectRatio(
+            aspectRatio: 1774 / 887,
+            child: NotificationListener<ScrollNotification>(
+              onNotification: (n) {
+                if (n is ScrollStartNotification && n.dragDetails != null) {
+                  _pauseForSwipe();
+                }
+                return false;
+              },
+              child: PageView.builder(
+                controller: _controller,
+                itemCount: KadakAssets.raubaBhaiBanners.length,
+                onPageChanged: (i) => setState(() => _page = i),
+                itemBuilder: (_, i) => Semantics(
+                  image: true,
+                  label:
+                      'Rauba Bhai banner ${i + 1} of '
+                      '${KadakAssets.raubaBhaiBanners.length}',
+                  child: Image.asset(
+                    KadakAssets.raubaBhaiBanners[i],
+                    fit: BoxFit.contain,
+                    alignment: Alignment.center,
+                    errorBuilder: (_, _, _) => Container(
+                      color: tokens.surface,
+                      alignment: Alignment.center,
+                      child: Icon(
+                        Icons.image_not_supported_outlined,
+                        color: tokens.textMuted,
+                        size: 36,
+                      ),
+                    ),
+                  ),
                 ),
               ),
-              TextSpan(
-                text: 'Rohit 👋',
-                style: TextStyle(
-                  fontFamily: tokens.headingFontFamily,
-                  fontSize: 30,
-                  fontWeight: FontWeight.w900,
-                  color: tokens.accent,
+            ),
+          ),
+        ),
+        const SizedBox(height: 10),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            for (var i = 0; i < KadakAssets.raubaBhaiBanners.length; i++)
+              Semantics(
+                button: true,
+                selected: i == _page,
+                label: 'Banner ${i + 1}',
+                child: InkWell(
+                  onTap: () {
+                    _pauseForSwipe();
+                    _controller.animateToPage(
+                      i,
+                      duration: const Duration(milliseconds: 400),
+                      curve: Curves.easeOutCubic,
+                    );
+                  },
+                  borderRadius: BorderRadius.circular(999),
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 260),
+                    margin: const EdgeInsets.symmetric(horizontal: 3),
+                    width: i == _page ? 22 : 8,
+                    height: 8,
+                    decoration: BoxDecoration(
+                      color: i == _page
+                          ? tokens.accent
+                          : tokens.textMuted.withValues(alpha: 0.55),
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                  ),
                 ),
+              ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+class _ReferenceSectionHeader extends StatelessWidget {
+  const _ReferenceSectionHeader({
+    required this.title,
+    required this.tokens,
+    required this.onSeeAll,
+  });
+  final String title;
+  final KadakTokens tokens;
+  final VoidCallback onSeeAll;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        Expanded(
+          child: Text(
+            title,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontFamily: tokens.headingFontFamily,
+              fontSize: 23,
+              fontWeight: FontWeight.w900,
+              color: tokens.textPrimary,
+            ),
+          ),
+        ),
+        TextButton.icon(
+          onPressed: onSeeAll,
+          style: TextButton.styleFrom(foregroundColor: tokens.textPrimary),
+          icon: const Text(
+            'See All',
+            style: TextStyle(fontWeight: FontWeight.w700),
+          ),
+          label: const Icon(Icons.chevron_right, size: 20),
+        ),
+      ],
+    );
+  }
+}
+
+class _GetAppsRow extends StatelessWidget {
+  const _GetAppsRow({
+    required this.apps,
+    required this.tokens,
+    required this.onDownload,
+  });
+  final List<CatalogApp> apps;
+  final KadakTokens tokens;
+  final Future<void> Function(CatalogApp) onDownload;
+
+  @override
+  Widget build(BuildContext context) {
+    if (apps.isEmpty) {
+      return GlassCard(
+        tokens: tokens,
+        child: Text(
+          'Catalog mein abhi apps nahi hain.',
+          style: TextStyle(color: tokens.textSecondary),
+        ),
+      );
+    }
+    return SizedBox(
+      height: 196,
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        itemCount: apps.length,
+        separatorBuilder: (_, _) => const SizedBox(width: 12),
+        itemBuilder: (context, i) => SizedBox(
+          width: 134,
+          child: AnimatedKadakCard(
+            tokens: tokens,
+            index: i,
+            child: _StoreAppCard(
+              app: apps[i],
+              tokens: tokens,
+              onTap: () => context.push('/app/${apps[i].slug}'),
+              onDownload: () => onDownload(apps[i]),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+int _keywordCount(Catalog catalog, List<String> words) =>
+    catalog.apps.where((a) {
+      final hay = '${a.category} ${a.tag} ${a.name}'.toLowerCase();
+      return words.any(hay.contains);
+    }).length;
+
+class _CollectionBanner extends StatelessWidget {
+  const _CollectionBanner({required this.catalog, required this.tokens});
+  final Catalog catalog;
+  final KadakTokens tokens;
+
+  @override
+  Widget build(BuildContext context) {
+    final count = _keywordCount(catalog, const [
+      'productivity',
+      'note',
+      'task',
+      'office',
+      'document',
+      'calendar',
+    ]);
+    if (count == 0) return const SizedBox.shrink();
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: () => context.push('/list/productivity'),
+        borderRadius: BorderRadius.circular(26),
+        child: Container(
+          padding: const EdgeInsets.fromLTRB(20, 18, 16, 18),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(26),
+            border: Border.all(
+              color: tokens.accent.withValues(alpha: 0.75),
+              width: 1.5,
+            ),
+            boxShadow: tokens.shadow(strong: true),
+            gradient: LinearGradient(
+              colors: [
+                tokens.backgroundElevated,
+                tokens.accentSecondary.withValues(alpha: 0.38),
+                tokens.accent.withValues(alpha: 0.28),
+              ],
+              begin: Alignment.centerLeft,
+              end: Alignment.centerRight,
+            ),
+          ),
+          child: Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'COLLECTION',
+                      style: TextStyle(
+                        fontSize: 12,
+                        letterSpacing: 1.6,
+                        fontWeight: FontWeight.w900,
+                        color: tokens.accent,
+                      ),
+                    ),
+                    const SizedBox(height: 5),
+                    Text(
+                      'Productivity Boosters',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontFamily: tokens.headingFontFamily,
+                        fontSize: 23,
+                        fontWeight: FontWeight.w900,
+                        color: tokens.textPrimary,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      '$count asal apps • daily kaam aasan karne ke liye',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 13,
+                        color: tokens.textSecondary,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Icon(Icons.workspace_premium, size: 58, color: tokens.warning),
+              const SizedBox(width: 8),
+              Container(
+                width: 42,
+                height: 42,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: tokens.cardColor,
+                  border: Border.all(color: tokens.border),
+                ),
+                child: Icon(Icons.chevron_right, color: tokens.textPrimary),
               ),
             ],
           ),
-          maxLines: 1,
         ),
-        const SizedBox(height: 3),
-        Text(
-          'Discover New, Useful & Powerful Android Apps',
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: TextStyle(fontSize: 13.5, color: tokens.textSecondary),
-        ),
-      ],
+      ),
+    );
+  }
+}
+
+class _BrowseCategories extends StatelessWidget {
+  const _BrowseCategories({required this.catalog, required this.tokens});
+  final Catalog catalog;
+  final KadakTokens tokens;
+
+  @override
+  Widget build(BuildContext context) {
+    final tiles = <(IconData, String, int, Color, VoidCallback)>[
+      (
+        Icons.apps,
+        'Apps',
+        catalog.androidApps.length,
+        const Color(0xFF0E5A78),
+        () => context.push('/list/apps'),
+      ),
+      (
+        Icons.sports_esports,
+        'Games',
+        catalog.gameApps.length,
+        const Color(0xFF4B2478),
+        () => context.go('/games'),
+      ),
+      (
+        Icons.build,
+        'Tools',
+        _keywordCount(catalog, const ['tool', 'util', 'file', 'manager']),
+        const Color(0xFF14532D),
+        () => context.push('/list/tools'),
+      ),
+      (
+        Icons.play_circle_fill,
+        'Multimedia',
+        _keywordCount(catalog, const [
+          'media',
+          'video',
+          'music',
+          'photo',
+          'camera',
+          'player',
+          'audio',
+        ]),
+        const Color(0xFF7A1738),
+        () => context.push('/list/multimedia'),
+      ),
+      (
+        Icons.brush,
+        'Customization',
+        _keywordCount(catalog, const [
+          'custom',
+          'launcher',
+          'theme',
+          'icon',
+          'personalization',
+        ]),
+        const Color(0xFF7A4A08),
+        () => context.push('/list/customization'),
+      ),
+      (
+        Icons.layers,
+        'Productivity',
+        _keywordCount(catalog, const [
+          'productivity',
+          'note',
+          'task',
+          'office',
+          'document',
+          'calendar',
+        ]),
+        const Color(0xFF0F5C5C),
+        () => context.push('/list/productivity'),
+      ),
+      (
+        Icons.shield,
+        'Security',
+        _keywordCount(catalog, const [
+          'security',
+          'privacy',
+          'vpn',
+          'password',
+          'authenticator',
+        ]),
+        const Color(0xFF173F7A),
+        () => context.push('/list/security'),
+      ),
+      (
+        Icons.more_horiz,
+        'More',
+        catalog.categories.length,
+        tokens.surfaceRaised,
+        () => context.push('/categories'),
+      ),
+    ];
+    return GridView.builder(
+      shrinkWrap: true,
+      physics: const NeverScrollableScrollPhysics(),
+      itemCount: tiles.length,
+      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+        crossAxisCount: 2,
+        mainAxisSpacing: 12,
+        crossAxisSpacing: 12,
+        childAspectRatio: 2.35,
+      ),
+      itemBuilder: (context, i) {
+        final tile = tiles[i];
+        return AnimatedKadakCard(
+          tokens: tokens,
+          index: i,
+          child: Material(
+            color: Colors.transparent,
+            child: InkWell(
+              onTap: tile.$5,
+              borderRadius: BorderRadius.circular(20),
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 14),
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(20),
+                  border: Border.all(
+                    color: tile.$4.withValues(alpha: 0.9),
+                    width: 1.3,
+                  ),
+                  gradient: LinearGradient(
+                    colors: [
+                      tile.$4.withValues(alpha: 0.88),
+                      tokens.backgroundElevated.withValues(alpha: 0.92),
+                    ],
+                    begin: Alignment.centerLeft,
+                    end: Alignment.centerRight,
+                  ),
+                  boxShadow: tokens.shadow(),
+                ),
+                child: Row(
+                  children: [
+                    Icon(tile.$1, size: 30, color: Colors.white),
+                    const SizedBox(width: 11),
+                    Expanded(
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: Alignment.centerLeft,
+                            child: Text(
+                              tile.$2,
+                              maxLines: 1,
+                              softWrap: false,
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 16,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                          ),
+                          Text(
+                            tile.$2 == 'More'
+                                ? '${tile.$3} categories'
+                                : '${tile.$3} apps',
+                            maxLines: 1,
+                            style: TextStyle(
+                              color: Colors.white.withValues(alpha: 0.78),
+                              fontSize: 11.5,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        );
+      },
     );
   }
 }
@@ -516,7 +984,7 @@ class _SearchPill extends StatelessWidget {
     return Material(
       color: Colors.transparent,
       child: InkWell(
-        onTap: () => context.go('/explore'),
+        onTap: () => context.go('/search'),
         borderRadius: BorderRadius.circular(999),
         child: Container(
           height: 54,
@@ -541,13 +1009,6 @@ class _SearchPill extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(fontSize: 15, color: tokens.textSecondary),
                 ),
-              ),
-              Icon(Icons.mic_none, color: tokens.textSecondary, size: 22),
-              const SizedBox(width: 14),
-              Icon(
-                Icons.qr_code_scanner,
-                color: tokens.textSecondary,
-                size: 22,
               ),
             ],
           ),
@@ -624,311 +1085,17 @@ class _Ticker extends StatelessWidget {
   }
 }
 
-class _HeroHighlight extends StatelessWidget {
-  const _HeroHighlight({required this.tokens, required this.count});
-  final KadakTokens tokens;
-  final int count;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      height: tokens.heroHeight,
-      decoration: BoxDecoration(
-        borderRadius: tokens.cardBorderRadius,
-        border: Border.all(
-          color: tokens.accent.withValues(alpha: 0.75),
-          width: 1.5,
-        ),
-        boxShadow: tokens.shadow(strong: true),
-        gradient: LinearGradient(
-          colors: [
-            tokens.backgroundElevated,
-            tokens.surface,
-            tokens.accentSecondary.withValues(alpha: 0.35),
-          ],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: Stack(
-        fit: StackFit.expand,
-        children: [
-          Positioned(
-            right: 0,
-            top: 0,
-            bottom: 0,
-            width: 190,
-            child: Image.asset(
-              KadakAssets.hero,
-              fit: BoxFit.cover,
-              alignment: Alignment.topCenter,
-              errorBuilder: (_, _, _) => const SizedBox.shrink(),
-            ),
-          ),
-          DecoratedBox(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                colors: [
-                  tokens.background.withValues(alpha: 0.94),
-                  tokens.background.withValues(alpha: 0.55),
-                  Colors.transparent,
-                ],
-                stops: const [0, 0.55, 1],
-              ),
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.all(18),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                KadakFloating(
-                  amplitude: 2,
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 5,
-                    ),
-                    decoration: BoxDecoration(
-                      color: tokens.accent,
-                      borderRadius: BorderRadius.circular(999),
-                    ),
-                    child: Text(
-                      "🔥 Today's Highlight",
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w900,
-                        color: tokens.onAccent,
-                      ),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 12),
-                Text.rich(
-                  TextSpan(
-                    children: [
-                      TextSpan(
-                        text: 'TOP $count\nNEW ',
-                        style: TextStyle(
-                          fontFamily: tokens.headingFontFamily,
-                          fontSize: 30,
-                          height: 1.05,
-                          fontWeight: FontWeight.w900,
-                          fontStyle: FontStyle.italic,
-                          color: tokens.textPrimary,
-                        ),
-                      ),
-                      TextSpan(
-                        text: 'ANDROID\nAPPS',
-                        style: TextStyle(
-                          fontFamily: tokens.headingFontFamily,
-                          fontSize: 30,
-                          height: 1.05,
-                          fontWeight: FontWeight.w900,
-                          fontStyle: FontStyle.italic,
-                          color: tokens.accent,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 7),
-                Text(
-                  'Handpicked • Free • Powerful',
-                  style: TextStyle(fontSize: 12.5, color: tokens.textSecondary),
-                ),
-                const Spacer(),
-                FilledButton.icon(
-                  onPressed: () => context.go('/explore'),
-                  style: FilledButton.styleFrom(
-                    backgroundColor: tokens.accent,
-                    foregroundColor: tokens.onAccent,
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 20,
-                      vertical: 12,
-                    ),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(999),
-                    ),
-                    textStyle: const TextStyle(fontWeight: FontWeight.w900),
-                  ),
-                  icon: const Text('Explore Now'),
-                  label: const Icon(Icons.arrow_forward, size: 18),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _Tiles extends StatelessWidget {
-  const _Tiles({required this.tokens});
-  final KadakTokens tokens;
-
-  @override
-  Widget build(BuildContext context) {
-    final tiles = <(IconData, String, VoidCallback)>[
-      (Icons.rocket_launch, 'New Apps', () => context.push('/list/daily')),
-      (Icons.sync, 'Updates', () => context.push('/updates')),
-      (Icons.emoji_events, 'Top Charts', () => context.go('/explore')),
-      (Icons.grid_view, 'Categories', () => context.go('/categories')),
-      (Icons.layers, 'Collections', () => context.push('/list/collections')),
-      (Icons.palette, 'Themes', () => context.push('/themes')),
-    ];
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        for (var i = 0; i < tiles.length; i++) ...[
-          if (i > 0) const SizedBox(width: 8),
-          Expanded(
-            child: AnimatedKadakCard(
-              tokens: tokens,
-              index: i,
-              child: Material(
-                color: Colors.transparent,
-                child: InkWell(
-                  onTap: tiles[i].$3,
-                  borderRadius: tokens.cardBorderRadius,
-                  child: Container(
-                    height: 82,
-                    padding: const EdgeInsets.symmetric(horizontal: 2),
-                    decoration: BoxDecoration(
-                      color: tokens.cardColor,
-                      borderRadius: tokens.cardBorderRadius,
-                      border: Border.all(
-                        color: tokens.accent.withValues(alpha: 0.45),
-                        width: 1.1,
-                      ),
-                      boxShadow: tokens.shadow(),
-                    ),
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Icon(tiles[i].$1, size: 26, color: tokens.accent),
-                        const SizedBox(height: 7),
-                        FittedBox(
-                          fit: BoxFit.scaleDown,
-                          child: Text(
-                            tiles[i].$2,
-                            maxLines: 1,
-                            softWrap: false,
-                            style: TextStyle(
-                              fontSize: 11.5,
-                              fontWeight: FontWeight.w800,
-                              color: tokens.textPrimary,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ],
-      ],
-    );
-  }
-}
-
-/// Today's Apps — swipe card stack (reference videos jaisa):
-/// beech wala card seedha, side wale ghume-jhuke peeche dikhte hain.
-class _TodaysAppsCarousel extends StatefulWidget {
-  const _TodaysAppsCarousel({
-    required this.apps,
-    required this.tokens,
-    required this.onDownload,
-  });
-
-  final List<CatalogApp> apps;
-  final KadakTokens tokens;
-  final Future<void> Function(CatalogApp) onDownload;
-
-  @override
-  State<_TodaysAppsCarousel> createState() => _TodaysAppsCarouselState();
-}
-
-class _TodaysAppsCarouselState extends State<_TodaysAppsCarousel> {
-  final _controller = PageController(viewportFraction: 0.42);
-  double _page = 0;
-
-  @override
-  void initState() {
-    super.initState();
-    _controller.addListener(() {
-      if (!mounted || !_controller.hasClients) return;
-      final page = _controller.page ?? 0;
-      if ((page - _page).abs() > 0.001) setState(() => _page = page);
-    });
-  }
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final reduceMotion = MediaQuery.disableAnimationsOf(context);
-    return SizedBox(
-      height: 208,
-      child: PageView.builder(
-        controller: _controller,
-        padEnds: false,
-        itemCount: widget.apps.length,
-        itemBuilder: (context, i) {
-          final app = widget.apps[i];
-          final delta = (i - _page).clamp(-2.0, 2.0);
-          final distance = delta.abs().clamp(0.0, 1.0);
-          final matrix = Matrix4.identity()
-            ..setEntry(3, 2, 0.0011)
-            ..translateByDouble(0, reduceMotion ? 0 : distance * 12, 0, 1)
-            ..rotateY(reduceMotion ? 0 : -delta * 0.38)
-            ..rotateZ(reduceMotion ? 0 : delta * 0.035)
-            ..scaleByDouble(1 - distance * 0.07, 1 - distance * 0.07, 1, 1);
-          return Padding(
-            padding: const EdgeInsets.only(right: 12, top: 4, bottom: 8),
-            child: Transform(
-              transform: matrix,
-              alignment: Alignment.center,
-              child: AnimatedKadakCard(
-                tokens: widget.tokens,
-                index: i,
-                child: _StoreAppCard(
-                  app: app,
-                  tokens: widget.tokens,
-                  crown: i == 0,
-                  onTap: () => context.push('/app/${app.slug}'),
-                  onDownload: () => widget.onDownload(app),
-                ),
-              ),
-            ),
-          );
-        },
-      ),
-    );
-  }
-}
-
 class _StoreAppCard extends StatelessWidget {
   const _StoreAppCard({
     required this.app,
     required this.tokens,
     required this.onTap,
     required this.onDownload,
-    this.crown = false,
   });
   final CatalogApp app;
   final KadakTokens tokens;
   final VoidCallback onTap;
   final VoidCallback onDownload;
-  final bool crown;
 
   @override
   Widget build(BuildContext context) {
@@ -951,22 +1118,7 @@ class _StoreAppCard extends StatelessWidget {
           ),
           child: Column(
             children: [
-              Stack(
-                clipBehavior: Clip.none,
-                children: [
-                  AppIcon(app: app, tokens: tokens, size: 58),
-                  if (crown)
-                    Positioned(
-                      right: -14,
-                      top: -10,
-                      child: Icon(
-                        Icons.workspace_premium,
-                        size: 20,
-                        color: tokens.warning,
-                      ),
-                    ),
-                ],
-              ),
+              AppIcon(app: app, tokens: tokens, size: 62),
               const SizedBox(height: 9),
               Text(
                 app.name,
@@ -1011,7 +1163,7 @@ class _StoreAppCard extends StatelessWidget {
               const Spacer(),
               SizedBox(
                 width: double.infinity,
-                child: FilledButton.icon(
+                child: FilledButton(
                   onPressed: onDownload,
                   style: FilledButton.styleFrom(
                     backgroundColor: tokens.accent,
@@ -1025,11 +1177,7 @@ class _StoreAppCard extends StatelessWidget {
                       fontWeight: FontWeight.w900,
                     ),
                   ),
-                  icon: Icon(
-                    app.pcOnly ? Icons.computer : Icons.download,
-                    size: 16,
-                  ),
-                  label: Text(app.pcOnly ? 'PC Page' : 'Download'),
+                  child: Text(app.pcOnly ? 'PC Page' : 'Get'),
                 ),
               ),
             ],

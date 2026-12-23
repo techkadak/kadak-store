@@ -36,6 +36,15 @@ abstract final class KadakAssets {
   static const browserCleaner = 'assets/artwork/browser-cleaner.webp';
   static const memberCard = 'assets/artwork/member-card.webp';
 
+  /// Rohit ke 5 Rauba Bhai banners — upload order, artwork unchanged.
+  static const raubaBhaiBanners = [
+    'assets/banners/rauba-bhai-1.jpg',
+    'assets/banners/rauba-bhai-2.jpg',
+    'assets/banners/rauba-bhai-3.jpg',
+    'assets/banners/rauba-bhai-4.jpg',
+    'assets/banners/rauba-bhai-5.jpg',
+  ];
+
   static String character(int n) => 'assets/characters/char-$n.webp';
   static String themeBackground(int n) =>
       'assets/themes/bg-${n.toString().padLeft(2, '0')}.webp';

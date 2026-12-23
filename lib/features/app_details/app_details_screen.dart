@@ -17,13 +17,43 @@ import '../downloads/install_flow.dart';
 
 /// Play Store / App Store style details — sirf asal catalog data,
 /// fake rating/download/review kabhi nahi. Theme tokens se rang.
-class AppDetailsScreen extends ConsumerWidget {
+class AppDetailsScreen extends ConsumerStatefulWidget {
   const AppDetailsScreen({super.key, required this.slug});
 
   final String slug;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<AppDetailsScreen> createState() => _AppDetailsScreenState();
+}
+
+class _AppDetailsScreenState extends ConsumerState<AppDetailsScreen> {
+  final _detailsKey = GlobalKey();
+  final _screenshotsKey = GlobalKey();
+  final _reviewsKey = GlobalKey();
+  final _relatedKey = GlobalKey();
+  String _tab = 'Details';
+
+  String get slug => widget.slug;
+
+  Future<void> _goToTab(String tab, GlobalKey? key, String missing) async {
+    setState(() => _tab = tab);
+    final ctx = key?.currentContext;
+    if (ctx == null) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(missing)));
+      return;
+    }
+    await Scrollable.ensureVisible(
+      ctx,
+      duration: const Duration(milliseconds: 450),
+      curve: Curves.easeInOutCubic,
+      alignment: 0.05,
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final tokens = ref.watch(themeProvider);
     final catalogAsync = ref.watch(catalogProvider);
     final bookmarks = ref.watch(bookmarksProvider);
@@ -89,16 +119,47 @@ class AppDetailsScreen extends ConsumerWidget {
               _Stats(app: app, tokens: tokens),
               const SizedBox(height: 18),
               _DownloadPanel(app: app, tokens: tokens),
+              const SizedBox(height: 20),
+              _DetailsTabs(
+                tokens: tokens,
+                selected: _tab,
+                onSelected: (tab) => switch (tab) {
+                  'Screenshots' => _goToTab(
+                    tab,
+                    app.screenshots.isEmpty ? null : _screenshotsKey,
+                    'Is app ke screenshots catalog mein nahi hain.',
+                  ),
+                  'Reviews' => _goToTab(tab, _reviewsKey, ''),
+                  'Related' => _goToTab(
+                    tab,
+                    related.isEmpty && developerApps.isEmpty
+                        ? null
+                        : _relatedKey,
+                    'Related apps catalog mein nahi mile.',
+                  ),
+                  _ => _goToTab(tab, _detailsKey, ''),
+                },
+              ),
               if (app.screenshots.isNotEmpty) ...[
                 const SizedBox(height: 26),
-                _SectionTitle('Screenshots', tokens),
+                KeyedSubtree(
+                  key: _screenshotsKey,
+                  child: _SectionTitle('Screenshots', tokens),
+                ),
                 const SizedBox(height: 12),
                 _Screenshots(app: app, tokens: tokens),
               ],
               const SizedBox(height: 26),
-              _SectionTitle('About this app', tokens),
+              KeyedSubtree(
+                key: _detailsKey,
+                child: _SectionTitle('About this app', tokens),
+              ),
               const SizedBox(height: 8),
               _About(app: app, tokens: tokens),
+              if (app.whatsNew != null && app.whatsNew!.trim().isNotEmpty) ...[
+                const SizedBox(height: 22),
+                _WhatsNew(app: app, tokens: tokens),
+              ],
               if (_features(app).isNotEmpty) ...[
                 const SizedBox(height: 22),
                 _SectionTitle('Features', tokens),
@@ -119,18 +180,27 @@ class AppDetailsScreen extends ConsumerWidget {
                   ),
               ],
               const SizedBox(height: 22),
-              _SectionTitle('Reviews', tokens),
+              KeyedSubtree(
+                key: _reviewsKey,
+                child: _SectionTitle('Reviews', tokens),
+              ),
               const SizedBox(height: 10),
               _Reviews(app: app, tokens: tokens),
               if (developerApps.isNotEmpty) ...[
                 const SizedBox(height: 26),
-                _SectionTitle('More Apps by This Developer', tokens),
+                KeyedSubtree(
+                  key: _relatedKey,
+                  child: _SectionTitle('More Apps by This Developer', tokens),
+                ),
                 const SizedBox(height: 12),
                 _AppCarousel(apps: developerApps, tokens: tokens),
               ],
               if (related.isNotEmpty) ...[
                 const SizedBox(height: 26),
-                _SectionTitle('Similar Apps', tokens),
+                KeyedSubtree(
+                  key: developerApps.isEmpty ? _relatedKey : null,
+                  child: _SectionTitle('Similar Apps', tokens),
+                ),
                 const SizedBox(height: 12),
                 _AppCarousel(apps: related, tokens: tokens),
               ],
@@ -272,21 +342,38 @@ class _Header extends ConsumerWidget {
                   fontFamily: tokens.headingFontFamily,
                 ),
               ),
-              const SizedBox(height: 4),
+              const SizedBox(height: 3),
+              Text(
+                app.tag.isEmpty ? app.category : app.tag,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(color: tokens.textSecondary, fontSize: 13.5),
+              ),
+              const SizedBox(height: 2),
               Text(
                 app.developerLabel,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
                 style: TextStyle(
-                  color: tokens.accent,
-                  fontWeight: FontWeight.w700,
+                  color: tokens.textSecondary,
+                  fontWeight: FontWeight.w600,
+                  fontSize: 13,
                 ),
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: 9),
               Wrap(
                 spacing: 6,
                 runSpacing: 6,
                 children: [
+                  _Chip(
+                    app.platformLabel.toUpperCase(),
+                    tokens,
+                    filled: true,
+                    icon: app.pcOnly ? Icons.computer : Icons.android,
+                  ),
+                  if (app.repo != null)
+                    _Chip('Open Source', tokens, icon: Icons.code),
                   _Chip(app.category, tokens),
-                  _Chip(app.platformLabel, tokens),
                   if (app.latestVersion != null)
                     _Chip('v${app.latestVersion}', tokens),
                 ],
@@ -309,26 +396,158 @@ class _Header extends ConsumerWidget {
 }
 
 class _Chip extends StatelessWidget {
-  const _Chip(this.label, this.tokens);
+  const _Chip(this.label, this.tokens, {this.filled = false, this.icon});
   final String label;
   final KadakTokens tokens;
+  final bool filled;
+  final IconData? icon;
   @override
   Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
     decoration: BoxDecoration(
-      color: tokens.surfaceRaised,
+      color: filled ? tokens.accent : tokens.surfaceRaised,
       borderRadius: BorderRadius.circular(999),
-      border: Border.all(color: tokens.border),
+      border: Border.all(color: filled ? tokens.accent : tokens.border),
     ),
-    child: Text(
-      label,
-      style: TextStyle(
-        color: tokens.textSecondary,
-        fontSize: 11.5,
-        fontWeight: FontWeight.w700,
-      ),
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (icon != null) ...[
+          Icon(icon, size: 14, color: filled ? tokens.onAccent : tokens.accent),
+          const SizedBox(width: 5),
+        ],
+        Text(
+          label,
+          style: TextStyle(
+            color: filled ? tokens.onAccent : tokens.textSecondary,
+            fontSize: 11.5,
+            fontWeight: FontWeight.w800,
+          ),
+        ),
+      ],
     ),
   );
+}
+
+class _DetailsTabs extends StatelessWidget {
+  const _DetailsTabs({
+    required this.tokens,
+    required this.selected,
+    required this.onSelected,
+  });
+  final KadakTokens tokens;
+  final String selected;
+  final ValueChanged<String> onSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    const tabs = ['Details', 'Screenshots', 'Reviews', 'Related'];
+    return SizedBox(
+      height: 44,
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        itemCount: tabs.length,
+        separatorBuilder: (_, _) => const SizedBox(width: 10),
+        itemBuilder: (_, i) {
+          final tab = tabs[i];
+          final active = tab == selected;
+          return ChoiceChip(
+            label: Text(tab),
+            selected: active,
+            showCheckmark: false,
+            onSelected: (_) => onSelected(tab),
+            selectedColor: tokens.accent.withValues(alpha: 0.18),
+            backgroundColor: tokens.cardColor,
+            side: BorderSide(
+              color: active ? tokens.accent : tokens.border,
+              width: active ? 1.6 : 1,
+            ),
+            labelStyle: TextStyle(
+              color: active ? tokens.accent : tokens.textPrimary,
+              fontWeight: FontWeight.w800,
+            ),
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _WhatsNew extends StatelessWidget {
+  const _WhatsNew({required this.app, required this.tokens});
+  final CatalogApp app;
+  final KadakTokens tokens;
+
+  @override
+  Widget build(BuildContext context) {
+    final lines = app.whatsNew!
+        .split(RegExp(r'[\n•]'))
+        .map((e) => e.trim())
+        .where((e) => e.isNotEmpty)
+        .toList();
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: tokens.cardColor,
+        borderRadius: tokens.cardBorderRadius,
+        border: Border.all(color: tokens.border, width: tokens.borderWidth),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            "What's New",
+            style: TextStyle(
+              color: tokens.textPrimary,
+              fontSize: 18,
+              fontWeight: FontWeight.w900,
+              fontFamily: tokens.headingFontFamily,
+            ),
+          ),
+          if (app.latestVersion != null || app.updatedAt != null) ...[
+            const SizedBox(height: 3),
+            Text(
+              [
+                if (app.latestVersion != null) 'v${app.latestVersion}',
+                if (app.updatedAt != null) app.updatedAt!,
+              ].join('  •  '),
+              style: TextStyle(color: tokens.textMuted, fontSize: 12.5),
+            ),
+          ],
+          const SizedBox(height: 10),
+          for (final line in lines)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 7),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Icon(Icons.check, size: 18, color: tokens.accent),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      line,
+                      style: TextStyle(color: tokens.textPrimary, height: 1.4),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+String _compactCount(int n) {
+  if (n >= 1000000) {
+    return '${(n / 1000000).toStringAsFixed(n % 1000000 == 0 ? 0 : 1)}M+';
+  }
+  if (n >= 1000) {
+    return '${(n / 1000).toStringAsFixed(n % 1000 == 0 ? 0 : 1)}K';
+  }
+  return '$n';
 }
 
 class _Stats extends StatelessWidget {
@@ -343,13 +562,16 @@ class _Stats extends StatelessWidget {
         (
           Icons.star,
           app.rating!.toStringAsFixed(1),
-          app.reviewCount != null ? '${app.reviewCount} reviews' : 'Rating',
+          app.reviewCount != null
+              ? '${_compactCount(app.reviewCount!)} Reviews'
+              : 'Rating',
         ),
       if (app.downloadCount != null)
-        (Icons.download, '${app.downloadCount}', 'Downloads'),
+        (Icons.download, _compactCount(app.downloadCount!), 'Downloads'),
       if (app.apkSizeBytes != null)
-        (Icons.storage_outlined, formatBytes(app.apkSizeBytes), 'Size'),
-      if (app.ageRating != null) (Icons.family_restroom, app.ageRating!, 'Age'),
+        (Icons.storage_outlined, formatBytes(app.apkSizeBytes), 'APK Size'),
+      if (app.ageRating != null)
+        (Icons.family_restroom, app.ageRating!, 'Rated'),
       (
         Icons.update,
         app.updatedAt ?? (app.dateAdded.isEmpty ? '—' : app.dateAdded),
@@ -489,14 +711,66 @@ class _DownloadPanelState extends ConsumerState<_DownloadPanel> {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          FilledButton.icon(
-            onPressed: () => manager.startApp(app),
-            icon: const Icon(Icons.download),
-            label: Text(
-              app.apkSizeBytes != null
-                  ? 'Download APK (${formatBytes(app.apkSizeBytes)})'
-                  : 'Download APK',
-            ),
+          Row(
+            children: [
+              Expanded(
+                child: FilledButton.icon(
+                  onPressed: () => manager.startApp(app),
+                  icon: const Icon(Icons.download),
+                  label: Text(
+                    app.apkSizeBytes != null
+                        ? 'Download APK (${formatBytes(app.apkSizeBytes)})'
+                        : 'Download APK',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              PopupMenuButton<String>(
+                tooltip: 'Download options',
+                onSelected: (v) async {
+                  if (v == 'official') {
+                    await _open(
+                      app.link.isNotEmpty ? app.link : app.downloadUrl,
+                    );
+                  } else if (v == 'copy' && context.mounted) {
+                    await Clipboard.setData(
+                      ClipboardData(text: app.downloadUrl),
+                    );
+                    if (context.mounted) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                          content: Text('Download link copy ho gaya'),
+                        ),
+                      );
+                    }
+                  }
+                },
+                itemBuilder: (_) => const [
+                  PopupMenuItem(
+                    value: 'official',
+                    child: Text('Official Source Kholo'),
+                  ),
+                  PopupMenuItem(
+                    value: 'copy',
+                    child: Text('Download Link Copy Karo'),
+                  ),
+                ],
+                child: Container(
+                  width: 52,
+                  height: 52,
+                  decoration: BoxDecoration(
+                    color: tokens.accent,
+                    borderRadius: tokens.buttonBorderRadius,
+                  ),
+                  child: Icon(
+                    Icons.keyboard_arrow_down,
+                    color: tokens.onAccent,
+                  ),
+                ),
+              ),
+            ],
           ),
           const SizedBox(height: 6),
           Text(
@@ -642,7 +916,6 @@ class _AboutState extends State<_About> {
     final tokens = widget.tokens;
     final body = [
       app.description,
-      if (app.whatsNew != null) '\nWhat\'s New\n${app.whatsNew}',
       if (app.limit.isNotEmpty) '\nSach Limit\n${app.limit}',
     ].join('\n');
     final long = body.length > 280;

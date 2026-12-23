@@ -20,7 +20,8 @@ import '../../shared/providers/app_providers.dart';
 import '../../shared/widgets/navigation/kadak_bottom_nav.dart';
 
 /// Central navigation — splash se shuru, 5 tab shell
-/// (Home/Explore/Categories/My Apps/Settings), state preserve.
+/// (Today/Apps/Games/Search/My Apps), state preserve.
+/// Settings avatar se, Categories More tile se push hota hai.
 final appRouter = GoRouter(
   initialLocation: '/splash',
   routes: [
@@ -57,22 +58,22 @@ final appRouter = GoRouter(
         StatefulShellBranch(
           routes: [
             GoRoute(
-              path: '/categories',
-              builder: (_, _) => const CategoriesScreen(),
+              path: '/games',
+              builder: (_, _) => const AppListScreen(kind: 'games'),
+            ),
+          ],
+        ),
+        StatefulShellBranch(
+          routes: [
+            GoRoute(
+              path: '/search',
+              builder: (_, _) => const ExploreScreen(searchMode: true),
             ),
           ],
         ),
         StatefulShellBranch(
           routes: [
             GoRoute(path: '/my-apps', builder: (_, _) => const MyAppsScreen()),
-          ],
-        ),
-        StatefulShellBranch(
-          routes: [
-            GoRoute(
-              path: '/settings',
-              builder: (_, _) => const SettingsScreen(),
-            ),
           ],
         ),
       ],
@@ -87,6 +88,8 @@ final appRouter = GoRouter(
       builder: (_, state) =>
           AppListScreen(kind: state.pathParameters['kind'] ?? 'apps'),
     ),
+    GoRoute(path: '/categories', builder: (_, _) => const CategoriesScreen()),
+    GoRoute(path: '/settings', builder: (_, _) => const SettingsScreen()),
     GoRoute(path: '/updates', builder: (_, _) => const UpdateCenterScreen()),
     GoRoute(path: '/themes', builder: (_, _) => const ThemesScreen()),
     GoRoute(path: '/browser', builder: (_, _) => const BrowserScreen()),
@@ -187,7 +190,7 @@ class _ShellState extends ConsumerState<_Shell> {
           choice: settings.navChoice,
           reduceMotion:
               settings.reduceMotion || MediaQuery.disableAnimationsOf(context),
-          badges: {if (active > 0) 3: active},
+          badges: {if (active > 0) 4: active},
           selectedIndex: index,
           onSelected: (i) =>
               widget.shell.goBranch(i, initialLocation: i == index),

@@ -15,7 +15,10 @@ import '../../shared/widgets/inputs/kadak_search_bar.dart';
 /// Explore — search, Daily Updates, podium, leaderboard, chart.
 /// Ranking asal catalog signals se; methodology neeche saaf likhi hai.
 class ExploreScreen extends ConsumerStatefulWidget {
-  const ExploreScreen({super.key});
+  const ExploreScreen({super.key, this.searchMode = false});
+
+  /// Search tab se aaya hai — heading Search, keyboard turant khulta hai.
+  final bool searchMode;
 
   @override
   ConsumerState<ExploreScreen> createState() => _ExploreScreenState();
@@ -92,7 +95,7 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
               padding: const EdgeInsets.fromLTRB(18, 16, 18, 28),
               children: [
                 Text(
-                  'Explore',
+                  widget.searchMode ? 'Search' : 'Apps',
                   style: Theme.of(context).textTheme.headlineSmall?.copyWith(
                     fontWeight: FontWeight.w900,
                   ),
@@ -101,6 +104,7 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
                 KadakSearchBar(
                   controller: _search,
                   tokens: tokens,
+                  autofocus: widget.searchMode,
                   onChanged: (v) => setState(() => _query = v),
                 ),
                 const SizedBox(height: 14),
@@ -504,6 +508,11 @@ class AppListScreen extends ConsumerWidget {
     'daily' => ('Daily Updates', 'Fresh apps, every day.'),
     'pc' => ('PC Software', 'Official page se download hoga'),
     'collections' => ('Collections', 'Tumhare save kiye hue apps'),
+    'tools' => ('Tools', 'Catalog ke asal tool apps'),
+    'multimedia' => ('Multimedia', 'Catalog ke asal media apps'),
+    'customization' => ('Customization', 'Catalog ke asal customization apps'),
+    'productivity' => ('Productivity', 'Catalog ke asal productivity apps'),
+    'security' => ('Security', 'Catalog ke asal security apps'),
     _ => ('Saare Apps', 'Asal catalog se'),
   };
 
@@ -535,6 +544,61 @@ class AppListScreen extends ConsumerWidget {
       'pc' => catalog.pcApps,
       'collections' =>
         catalog.apps.where((a) => bookmarks.contains(a.slug)).toList(),
+      'tools' =>
+        catalog.apps
+            .where((a) => has(a, ['tool', 'util', 'file', 'manager']))
+            .toList(),
+      'multimedia' =>
+        catalog.apps
+            .where(
+              (a) => has(a, [
+                'media',
+                'video',
+                'music',
+                'photo',
+                'camera',
+                'player',
+                'audio',
+              ]),
+            )
+            .toList(),
+      'customization' =>
+        catalog.apps
+            .where(
+              (a) => has(a, [
+                'custom',
+                'launcher',
+                'theme',
+                'icon',
+                'personalization',
+              ]),
+            )
+            .toList(),
+      'productivity' =>
+        catalog.apps
+            .where(
+              (a) => has(a, [
+                'productivity',
+                'note',
+                'task',
+                'office',
+                'document',
+                'calendar',
+              ]),
+            )
+            .toList(),
+      'security' =>
+        catalog.apps
+            .where(
+              (a) => has(a, [
+                'security',
+                'privacy',
+                'vpn',
+                'password',
+                'authenticator',
+              ]),
+            )
+            .toList(),
       _ => catalog.apps,
     };
   }

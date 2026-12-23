@@ -9,12 +9,14 @@ class KadakSearchBar extends StatelessWidget {
     required this.tokens,
     required this.onChanged,
     this.hint = 'App ya category search karo',
+    this.autofocus = false,
   });
 
   final TextEditingController controller;
   final KadakTokens tokens;
   final ValueChanged<String> onChanged;
   final String hint;
+  final bool autofocus;
 
   @override
   Widget build(BuildContext context) {
@@ -22,6 +24,7 @@ class KadakSearchBar extends StatelessWidget {
       controller: controller,
       onChanged: onChanged,
       textInputAction: TextInputAction.search,
+      autofocus: autofocus,
       decoration: InputDecoration(
         hintText: hint,
         prefixIcon: Icon(Icons.search, color: tokens.accent),

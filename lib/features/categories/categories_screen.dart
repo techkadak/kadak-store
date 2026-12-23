@@ -16,6 +16,7 @@ class CategoriesScreen extends ConsumerWidget {
     final catalogAsync = ref.watch(catalogProvider);
     final text = Theme.of(context).textTheme;
     return Scaffold(
+      appBar: AppBar(title: const Text('Categories')),
       body: SafeArea(
         child: catalogAsync.when(
           loading: () => const Center(child: CircularProgressIndicator()),

@@ -41,11 +41,11 @@ class KadakBottomNav extends StatelessWidget {
   final bool reduceMotion;
 
   static const defaultItems = [
-    KadakNavItem(Icons.home_outlined, Icons.home, 'Home'),
-    KadakNavItem(Icons.explore_outlined, Icons.explore, 'Explore'),
-    KadakNavItem(Icons.grid_view_outlined, Icons.grid_view, 'Categories'),
+    KadakNavItem(Icons.home_outlined, Icons.home, 'Today'),
+    KadakNavItem(Icons.layers_outlined, Icons.layers, 'Apps'),
+    KadakNavItem(Icons.sports_esports_outlined, Icons.sports_esports, 'Games'),
+    KadakNavItem(Icons.search_outlined, Icons.search, 'Search'),
     KadakNavItem(Icons.download_outlined, Icons.download, 'My Apps'),
-    KadakNavItem(Icons.settings_outlined, Icons.settings, 'Settings'),
   ];
 
   /// Theme ke hisaab se suggested variant — manual override isse upar hai.
@@ -124,24 +124,24 @@ class KadakBottomNav extends StatelessWidget {
     if (variant == KadakNavChoice.anime) {
       const animeIcons = [
         Icons.home,
-        Icons.auto_awesome,
-        Icons.menu_book,
-        Icons.bolt,
-        Icons.settings,
+        Icons.layers,
+        Icons.sports_esports,
+        Icons.search,
+        Icons.download,
       ];
       return animeIcons[i % animeIcons.length];
     }
     if (variant == KadakNavChoice.pixelRetro) {
       const pixelIcons = [
         Icons.home,
-        Icons.sports_esports,
         Icons.inventory_2,
+        Icons.sports_esports,
+        Icons.search,
         Icons.download,
-        Icons.settings,
       ];
       return pixelIcons[i % pixelIcons.length];
     }
-    if (variant == KadakNavChoice.minimalIos && i == 1) {
+    if (variant == KadakNavChoice.minimalIos && i == 3) {
       return Icons.search;
     }
     final item = items[i];
