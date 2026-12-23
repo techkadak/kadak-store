@@ -33,6 +33,12 @@ class MainActivity : FlutterActivity() {
                         result.success(installApk(path))
                     }
                 }
+                "validateApk" -> {
+                    val path = call.argument<String>("path")
+                    result.success(
+                        !path.isNullOrEmpty() && isValidApk(File(path))
+                    )
+                }
                 "openApkFile" -> {
                     val path = call.argument<String>("path")
                     result.success(!path.isNullOrEmpty() && openApkFile(path))

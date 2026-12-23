@@ -1,3 +1,17 @@
+## 5.4.0 — Update Download Corrupt File Fix
+
+- Asal wajah fix: har version ki download file ab alag naam par jaati
+  hai. Pehle purani version ki file par naye update ka hissa jud jaata
+  tha, isliye 100% par download fail aur "package appears to be
+  invalid" aata tha.
+- Download Complete tabhi hoga jab exact size, SHA-256 checksum
+  (GitHub release se), ZIP/APK structure aur Android package check
+  sab pass hon. Galat file khud delete hokar ek baar saaf download
+  dobara shuru hoga; phir bhi fail ho toh asal wajah screen par.
+- Resume sirf sahi Content-Range par; 416/range mismatch par purani
+  file saaf karke fresh download. Retry galat file ko kabhi reuse
+  nahi karega.
+
 ## 5.3.0 — Today Home + Rauba Bhai Banner Carousel
 
 - Home reference style: Kadak Store / Today heading, header ke neeche

@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:crypto/crypto.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
@@ -32,11 +33,13 @@ class DownloadTask {
     this.filePath,
     this.error,
     this.iconUrl,
+    this.expectedSha256,
+    this.failureReason,
   });
 
   final String slug;
   final String name;
-  final String url;
+  String url;
   final String? version;
   int? totalBytes;
   int downloadedBytes;
@@ -44,6 +47,8 @@ class DownloadTask {
   String? filePath;
   String? error;
   final String? iconUrl;
+  String? expectedSha256;
+  String? failureReason;
   double speedBytesPerSecond = 0;
 
   Duration? get eta {
@@ -68,6 +73,8 @@ class DownloadTask {
     'status': status.name,
     'filePath': filePath,
     'iconUrl': iconUrl,
+    'expectedSha256': expectedSha256,
+    'failureReason': failureReason,
   };
 
   factory DownloadTask.fromJson(Map<String, dynamic> json) {
@@ -92,6 +99,8 @@ class DownloadTask {
       status: status,
       filePath: json['filePath'] as String?,
       iconUrl: json['iconUrl'] as String?,
+      expectedSha256: json['expectedSha256'] as String?,
+      failureReason: json['failureReason'] as String?,
     );
   }
 }
@@ -101,9 +110,11 @@ class DownloadTask {
 /// guarantee nahi; app khula rehne par chalta hai, pause par partial file
 /// bachi rehti hai aur resume wahi se aage badhta hai.
 class DownloadManager extends ChangeNotifier {
-  DownloadManager({Dio? dio, this.onPersist}) : _dio = dio ?? Dio();
+  DownloadManager({Dio? dio, this.onPersist, this.downloadDirectoryProvider})
+    : _dio = dio ?? Dio();
 
   final Dio _dio;
+  final Future<Directory> Function()? downloadDirectoryProvider;
   final Future<void> Function(List<Map<String, dynamic>>)? onPersist;
   final List<DownloadTask> tasks = [];
   final Map<String, CancelToken> _tokens = {};
@@ -126,6 +137,150 @@ class DownloadManager extends ChangeNotifier {
     }
   }
 
+  /// Har slug+version+URL ki alag file. Pehle sirf slug naam tha, isliye
+  /// purani version ki poori file par naye update ka tail jud jaata tha
+  /// aur 100% par package invalid banta tha — yahi asal wajah thi.
+  static String fileNameFor({
+    required String slug,
+    String? version,
+    required String url,
+  }) {
+    String safe(String value) =>
+        value.replaceAll(RegExp(r'[^a-zA-Z0-9_-]'), '_');
+    // FNV-1a — URL badle toh file bhi badle, purana partial reuse na ho.
+    var hash = 0x811c9dc5;
+    for (final unit in url.codeUnits) {
+      hash ^= unit;
+      hash = (hash * 0x01000193) & 0xffffffff;
+    }
+    final v = (version == null || version.isEmpty) ? 'latest' : safe(version);
+    return '${safe(slug)}-$v-${hash.toRadixString(16).padLeft(8, '0')}.apk';
+  }
+
+  static String? _basename(String path) => path.split(RegExp(r'[/\\]')).last;
+
+  /// File asal APK hai ya nahi — exact size, PK head, ZIP central
+  /// directory mein AndroidManifest.xml, aur checksum (ho toh).
+  /// Galti par wajah ka code, sahi ho toh null.
+  static Future<String?> validateApkFile(
+    File file, {
+    int? expectedBytes,
+    String? expectedSha256,
+  }) async {
+    if (!await file.exists()) return 'missing';
+    final length = await file.length();
+    if (length <= 0) return 'missing';
+    if (expectedBytes != null && expectedBytes > 0 && length != expectedBytes) {
+      return 'size_mismatch';
+    }
+    final raf = await file.open();
+    try {
+      final head = await raf.read(4);
+      if (head.length < 4 ||
+          head[0] != 0x50 ||
+          head[1] != 0x4B ||
+          head[2] != 0x03 ||
+          head[3] != 0x04) {
+        return 'not_apk';
+      }
+      // End-of-central-directory dhoondho (comment 64KB tak ho sakta hai).
+      final tailLength = length < 66000 ? length : 66000;
+      await raf.setPosition(length - tailLength);
+      final tail = await raf.read(tailLength);
+      var eocd = -1;
+      for (var i = tail.length - 22; i >= 0; i--) {
+        if (tail[i] == 0x50 &&
+            tail[i + 1] == 0x4B &&
+            tail[i + 2] == 0x05 &&
+            tail[i + 3] == 0x06) {
+          final commentLength = tail[i + 20] | (tail[i + 21] << 8);
+          if (i + 22 + commentLength == tail.length) {
+            eocd = i;
+            break;
+          }
+        }
+      }
+      if (eocd < 0) return 'invalid_zip';
+      int u16(int o) => tail[o] | (tail[o + 1] << 8);
+      int u32(int o) =>
+          tail[o] |
+          (tail[o + 1] << 8) |
+          (tail[o + 2] << 16) |
+          (tail[o + 3] << 24);
+      final entries = u16(eocd + 10);
+      final cdSize = u32(eocd + 12);
+      final cdOffset = u32(eocd + 16);
+      final eocdPosition = length - tailLength + eocd;
+      if (entries == 0 ||
+          cdOffset < 0 ||
+          cdSize <= 0 ||
+          cdOffset + cdSize != eocdPosition) {
+        return 'invalid_zip';
+      }
+      // Central directory parse karke AndroidManifest.xml pakka karo.
+      // Mili-juli (purana prefix + naya tail) file yahin pakdi jaati hai.
+      await raf.setPosition(cdOffset);
+      final cd = await raf.read(cdSize);
+      if (cd.length != cdSize) return 'invalid_zip';
+      var pos = 0;
+      var foundManifest = false;
+      for (var entry = 0; entry < entries; entry++) {
+        if (pos + 46 > cd.length ||
+            cd[pos] != 0x50 ||
+            cd[pos + 1] != 0x4B ||
+            cd[pos + 2] != 0x01 ||
+            cd[pos + 3] != 0x02) {
+          return 'invalid_zip';
+        }
+        int c16(int o) => cd[o] | (cd[o + 1] << 8);
+        int c32(int o) =>
+            cd[o] | (cd[o + 1] << 8) | (cd[o + 2] << 16) | (cd[o + 3] << 24);
+        final nameLength = c16(pos + 28);
+        final extraLength = c16(pos + 30);
+        final commentLength = c16(pos + 32);
+        final localOffset = c32(pos + 42);
+        if (localOffset < 0 || localOffset >= cdOffset) {
+          return 'invalid_zip';
+        }
+        final nameEnd = pos + 46 + nameLength;
+        if (nameEnd > cd.length) return 'invalid_zip';
+        final name = String.fromCharCodes(cd.sublist(pos + 46, nameEnd));
+        if (name == 'AndroidManifest.xml') foundManifest = true;
+        pos = nameEnd + extraLength + commentLength;
+      }
+      if (!foundManifest || pos != cd.length) return 'invalid_zip';
+    } finally {
+      await raf.close();
+    }
+    final expected = expectedSha256?.trim().toLowerCase();
+    if (expected != null && expected.isNotEmpty) {
+      final digest = await sha256.bind(file.openRead()).first;
+      if (digest.toString().toLowerCase() != expected) {
+        return 'checksum_mismatch';
+      }
+    }
+    return null;
+  }
+
+  static String failureMessage(String reason) => switch (reason) {
+    'size_mismatch' =>
+      'Download ki file ka size server wale size se match nahi hua. '
+          'Galat file delete kar di hai — Retry dabao, saaf download hoga.',
+    'checksum_mismatch' =>
+      'Download ki file ka checksum match nahi hua, matlab file beech '
+          'mein kharab ho gayi. Galat file delete kar di hai — Retry '
+          'dabao, saaf download hoga.',
+    'not_apk' || 'invalid_zip' || 'invalid_apk' =>
+      'Download hui file asal APK nahi nikli (purani/adhoori file se '
+          'mil gayi thi). Galat file delete kar di hai — Retry dabao, '
+          'saaf download hoga.',
+    'range_mismatch' =>
+      'Server ne resume galat jagah se bheja, isliye file kharab ho '
+          'sakti thi. Purani file saaf kar di hai — Retry dabao.',
+    'missing' => 'APK file nahi mili. Dobara download karo.',
+    _ => 'Download fail hua. Dobara try karo.',
+  };
+
   void restore(List<Map<String, dynamic>> history) {
     final byKey = <String, DownloadTask>{};
     for (final task in history.map(DownloadTask.fromJson)) {
@@ -137,15 +292,52 @@ class DownloadManager extends ChangeNotifier {
         byKey[key] = task;
       }
     }
-    // Completed likha ho par APK file gayab ho toh Install button dead
-    // lagta tha — aisi task ko failed bana do taaki Retry dikhe.
     for (final task in byKey.values) {
-      if (task.status == DownloadStatus.completed &&
-          !apkFileReady(task.filePath)) {
+      // Purana shared-naam wala file (slug.apk) kisi bhi version ka ho
+      // sakta hai — us par bharosa kabhi nahi. Delete karke saaf retry.
+      final path = task.filePath;
+      if (path != null &&
+          path.isNotEmpty &&
+          _basename(path) !=
+              fileNameFor(
+                slug: task.slug,
+                version: task.version,
+                url: task.url,
+              )) {
+        try {
+          final legacy = File(path);
+          if (legacy.existsSync()) legacy.deleteSync();
+        } catch (_) {}
         task.status = DownloadStatus.failed;
-        task.error = 'APK file nahi mili. Dobara download karo.';
+        task.failureReason = 'invalid_apk';
+        task.error =
+            'Purani mili-juli download file saaf kar di hai. Retry '
+            'dabao, is version ki file saaf download hogi.';
         task.downloadedBytes = 0;
         task.filePath = null;
+        continue;
+      }
+      // Completed likha ho par APK file gayab/size galat ho toh Install
+      // dead/invalid hota tha — failed bana do taaki Retry dikhe.
+      if (task.status == DownloadStatus.completed) {
+        var ready = apkFileReady(task.filePath);
+        if (ready &&
+            task.totalBytes != null &&
+            task.totalBytes! > 0 &&
+            task.filePath != null) {
+          try {
+            ready = File(task.filePath!).lengthSync() == task.totalBytes;
+          } catch (_) {
+            ready = false;
+          }
+        }
+        if (!ready) {
+          task.status = DownloadStatus.failed;
+          task.failureReason = 'size_mismatch';
+          task.error = failureMessage('size_mismatch');
+          task.downloadedBytes = 0;
+          task.filePath = null;
+        }
       }
     }
     tasks
@@ -173,15 +365,17 @@ class DownloadManager extends ChangeNotifier {
     // Support directory (files/) — file_paths.xml ke files-path se match
     // karta hai, isliye FileProvider installer ko URI de pata hai.
     // Documents folder (app_flutter/) root mismatch se install fail hota tha.
-    final dir = await getApplicationSupportDirectory();
-    final downloads = Directory('${dir.path}/downloads');
+    final downloads =
+        await downloadDirectoryProvider?.call() ??
+        Directory('${(await getApplicationSupportDirectory()).path}/downloads');
     if (!await downloads.exists()) await downloads.create(recursive: true);
-    final safe = task.slug.replaceAll(RegExp(r'[^a-zA-Z0-9_-]'), '_');
-    return File('${downloads.path}/$safe.apk');
+    return File(
+      '${downloads.path}/${fileNameFor(slug: task.slug, version: task.version, url: task.url)}',
+    );
   }
 
   /// Catalog app ka direct APK download shuru karo.
-  void startApp(CatalogApp app) {
+  void startApp(CatalogApp app, {bool forceFresh = false}) {
     if (!app.hasDirectApk) return;
     startTask(
       slug: app.slug,
@@ -190,10 +384,13 @@ class DownloadManager extends ChangeNotifier {
       version: app.latestVersion,
       totalBytes: app.apkSizeBytes,
       iconUrl: app.iconUrl,
+      forceFresh: forceFresh,
     );
   }
 
-  /// Duplicate slug+version task kabhi nahi; chal raha/completed wapas.
+  /// Duplicate slug+version task kabhi nahi; chal raha wapas.
+  /// Completed bhi pehle validate hota hai — kharab file completed
+  /// bankar installer tak kabhi nahi jayegi.
   DownloadTask startTask({
     required String slug,
     required String name,
@@ -201,6 +398,8 @@ class DownloadManager extends ChangeNotifier {
     String? version,
     int? totalBytes,
     String? iconUrl,
+    String? expectedSha256,
+    bool forceFresh = false,
   }) {
     for (final t in tasks) {
       if (t.slug == slug && t.version == version) {
@@ -208,15 +407,16 @@ class DownloadManager extends ChangeNotifier {
             t.status == DownloadStatus.preparing) {
           return t;
         }
-        if (t.status == DownloadStatus.completed && apkFileReady(t.filePath)) {
-          return t;
-        }
-        if (t.status == DownloadStatus.completed) {
-          t.downloadedBytes = 0;
-          t.filePath = null;
-        }
+        final changed =
+            t.url != url ||
+            (totalBytes != null && t.totalBytes != totalBytes) ||
+            (expectedSha256 != null && t.expectedSha256 != expectedSha256);
+        t.url = url;
+        if (totalBytes != null) t.totalBytes = totalBytes;
+        if (expectedSha256 != null) t.expectedSha256 = expectedSha256;
         t.error = null;
-        unawaited(_run(t));
+        t.failureReason = null;
+        unawaited(_run(t, forceFresh: forceFresh || changed));
         return t;
       }
     }
@@ -227,11 +427,12 @@ class DownloadManager extends ChangeNotifier {
       version: version,
       totalBytes: totalBytes,
       iconUrl: iconUrl,
+      expectedSha256: expectedSha256,
       status: DownloadStatus.preparing,
     );
     tasks.insert(0, task);
     notifyListeners();
-    unawaited(_run(task));
+    unawaited(_run(task, forceFresh: forceFresh));
     return task;
   }
 
@@ -244,9 +445,29 @@ class DownloadManager extends ChangeNotifier {
     unawaited(_run(task));
   }
 
-  void retry(DownloadTask task) => resume(task);
+  /// Galat file wali fail par retry hamesha saaf fresh download;
+  /// network fail par partial se resume.
+  void retry(DownloadTask task) {
+    if (task.status == DownloadStatus.downloading ||
+        task.status == DownloadStatus.preparing) {
+      return;
+    }
+    const corrupt = {
+      'size_mismatch',
+      'checksum_mismatch',
+      'not_apk',
+      'invalid_zip',
+      'invalid_apk',
+      'range_mismatch',
+      'missing',
+    };
+    task.error = null;
+    unawaited(_run(task, forceFresh: corrupt.contains(task.failureReason)));
+    task.failureReason = null;
+  }
 
   void pause(DownloadTask task) {
+    _runIds[task.slug] = (_runIds[task.slug] ?? 0) + 1;
     _tokens[task.slug]?.cancel('paused');
     task.status = DownloadStatus.paused;
     task.speedBytesPerSecond = 0;
@@ -261,6 +482,13 @@ class DownloadManager extends ChangeNotifier {
     task.speedBytesPerSecond = 0;
     final file = await _fileFor(task);
     if (await file.exists()) await file.delete();
+    final stored = task.filePath;
+    if (stored != null && stored != file.path) {
+      try {
+        final old = File(stored);
+        if (await old.exists()) await old.delete();
+      } catch (_) {}
+    }
     task.downloadedBytes = 0;
     task.filePath = null;
     notifyListeners();
@@ -299,139 +527,280 @@ class DownloadManager extends ChangeNotifier {
     return completed.length;
   }
 
-  Future<void> _run(DownloadTask task) async {
+  Future<void> _run(DownloadTask task, {bool forceFresh = false}) async {
     final runId = (_runIds[task.slug] ?? 0) + 1;
     _runIds[task.slug] = runId;
     bool isCurrent() => _runIds[task.slug] == runId;
     final file = await _fileFor(task);
     if (!isCurrent()) return;
-    task.filePath = file.path;
-    var existing = 0;
-    if (await file.exists()) existing = await file.length();
-    task.downloadedBytes = existing;
-    task.status = DownloadStatus.downloading;
-    task.error = null;
-    notifyListeners();
-    await _persist();
-
-    final token = CancelToken();
-    _tokens[task.slug] = token;
-    final stopwatch = Stopwatch()..start();
-    var lastBytes = existing;
-    var lastMs = 0;
-
-    try {
-      final response = await _dio.get<ResponseBody>(
-        task.url,
-        options: Options(
-          responseType: ResponseType.stream,
-          headers: existing > 0 ? {'Range': 'bytes=$existing-'} : null,
-          followRedirects: true,
-        ),
-        cancelToken: token,
-      );
-      final body = response.data!;
-      // Server Range na mane (200) toh shuru se likho.
-      final resumed = response.statusCode == 206 && existing > 0;
-      if (!resumed) {
-        existing = 0;
-        task.downloadedBytes = 0;
-        lastBytes = 0;
-      }
-      final contentLength =
-          int.tryParse(body.headers['content-length']?.first ?? '') ?? 0;
-      if (contentLength > 0) task.totalBytes = existing + contentLength;
-
-      final sink = file.openWrite(
-        mode: resumed ? FileMode.append : FileMode.write,
-      );
+    // Stored path purana/shared naam ho toh woh file kabhi reuse nahi.
+    final stored = task.filePath;
+    if (stored != null && stored != file.path) {
       try {
-        await for (final chunk in body.stream) {
-          if (!isCurrent()) break;
-          sink.add(chunk);
-          task.downloadedBytes += chunk.length;
-          final nowMs = stopwatch.elapsedMilliseconds;
-          if (nowMs - lastMs >= 500) {
-            task.speedBytesPerSecond =
-                (task.downloadedBytes - lastBytes) * 1000 / (nowMs - lastMs);
-            lastBytes = task.downloadedBytes;
-            lastMs = nowMs;
+        final old = File(stored);
+        if (await old.exists()) await old.delete();
+      } catch (_) {}
+      forceFresh = true;
+    }
+    task.filePath = file.path;
+
+    Future<void> deleteFile() async {
+      try {
+        if (await file.exists()) await file.delete();
+      } catch (_) {}
+    }
+
+    if (forceFresh) await deleteFile();
+
+    var freshRestartUsed = false;
+    while (true) {
+      var existing = 0;
+      if (await file.exists()) existing = await file.length();
+      final expected = task.totalBytes;
+
+      // Poori file pehle se hai — network se pehle validate karo.
+      // Sahi ho toh completed, galat ho toh delete + saaf download.
+      if (existing > 0 && expected != null && expected > 0) {
+        if (existing == expected) {
+          final problem = await _validate(task, file);
+          if (!isCurrent()) return;
+          if (problem == null) {
+            task.downloadedBytes = existing;
+            task.status = DownloadStatus.completed;
+            task.error = null;
+            task.failureReason = null;
+            task.speedBytesPerSecond = 0;
             notifyListeners();
+            await _persist();
+            return;
+          }
+          await deleteFile();
+          existing = 0;
+          freshRestartUsed = true;
+        } else if (existing > expected) {
+          // Expected se badi file pakki galat hai (purani mili-juli).
+          await deleteFile();
+          existing = 0;
+          freshRestartUsed = true;
+        }
+      }
+      if (existing > 0) {
+        // Partial ka head hi APK jaisa na ho toh resume bekaar hai.
+        try {
+          final raf = await file.open();
+          final head = await raf.read(4);
+          await raf.close();
+          final isZip =
+              head.length >= 4 &&
+              head[0] == 0x50 &&
+              head[1] == 0x4B &&
+              head[2] == 0x03 &&
+              head[3] == 0x04;
+          if (!isZip) {
+            await deleteFile();
+            existing = 0;
+            freshRestartUsed = true;
+          }
+        } catch (_) {
+          await deleteFile();
+          existing = 0;
+          freshRestartUsed = true;
+        }
+      }
+
+      task.downloadedBytes = existing;
+      task.status = DownloadStatus.downloading;
+      task.error = null;
+      task.failureReason = null;
+      notifyListeners();
+      await _persist();
+
+      final token = CancelToken();
+      _tokens[task.slug] = token;
+      final stopwatch = Stopwatch()..start();
+      var lastBytes = existing;
+      var lastMs = 0;
+      String? restartReason;
+
+      try {
+        final response = await _dio.get<ResponseBody>(
+          task.url,
+          options: Options(
+            responseType: ResponseType.stream,
+            headers: existing > 0 ? {'Range': 'bytes=$existing-'} : null,
+            followRedirects: true,
+          ),
+          cancelToken: token,
+        );
+        final body = response.data!;
+        var resumed = false;
+        if (existing > 0 && response.statusCode == 206) {
+          // Content-Range pakka check — galat jagah se aaya tail purani
+          // file par judna hi package-invalid ki wajah tha.
+          final range = body.headers['content-range']?.first ?? '';
+          final match = RegExp(
+            r'bytes\s+(\d+)-(\d+)/(\d+|\*)',
+          ).firstMatch(range);
+          final contentLength =
+              int.tryParse(body.headers['content-length']?.first ?? '') ?? 0;
+          final start = match == null ? -1 : int.parse(match.group(1)!);
+          final end = match == null ? -1 : int.parse(match.group(2)!);
+          final total = (match == null || match.group(3) == '*')
+              ? null
+              : int.parse(match.group(3)!);
+          final rangeOk =
+              match != null &&
+              start == existing &&
+              end >= start &&
+              (contentLength == 0 || contentLength == end - start + 1) &&
+              (total == null ||
+                  task.totalBytes == null ||
+                  total == task.totalBytes);
+          if (!rangeOk) {
+            restartReason = 'range_mismatch';
+          } else {
+            resumed = true;
+            if (total != null) task.totalBytes = total;
           }
         }
-        await sink.flush();
-      } finally {
-        await sink.close();
-      }
-      if (!isCurrent()) return;
-      // Asal APK ZIP hota hai (PK magic). HTML error page download
-      // hokar "completed" ban jata tha aur installer khulta hi nahi tha.
-      if (await file.exists()) {
-        final raf = await file.open();
-        final head = await raf.read(4);
-        await raf.close();
-        final isZip =
-            head.length >= 4 &&
-            head[0] == 0x50 &&
-            head[1] == 0x4B &&
-            head[2] == 0x03 &&
-            head[3] == 0x04;
-        if (!isZip) {
-          task.status = DownloadStatus.failed;
-          task.error =
-              'Download hui file asal APK nahi hai. Retry karo, phir bhi '
-              'na ho toh Official Page se lo.';
-          task.speedBytesPerSecond = 0;
-          task.downloadedBytes = 0;
+        if (restartReason == null) {
+          if (!resumed) {
+            existing = 0;
+            task.downloadedBytes = 0;
+            lastBytes = 0;
+          }
+          final contentLength =
+              int.tryParse(body.headers['content-length']?.first ?? '') ?? 0;
+          final expectedWritten = contentLength > 0
+              ? existing + contentLength
+              : null;
+          if (contentLength > 0) task.totalBytes = expectedWritten;
+
+          final sink = file.openWrite(
+            mode: resumed ? FileMode.append : FileMode.write,
+          );
           try {
-            await file.delete();
-          } catch (_) {}
-          return;
+            await for (final chunk in body.stream) {
+              if (!isCurrent()) break;
+              sink.add(chunk);
+              task.downloadedBytes += chunk.length;
+              final nowMs = stopwatch.elapsedMilliseconds;
+              if (nowMs - lastMs >= 500) {
+                task.speedBytesPerSecond =
+                    (task.downloadedBytes - lastBytes) *
+                    1000 /
+                    (nowMs - lastMs);
+                lastBytes = task.downloadedBytes;
+                lastMs = nowMs;
+                notifyListeners();
+              }
+            }
+            await sink.flush();
+          } finally {
+            await sink.close();
+          }
+          if (!isCurrent()) return;
+
+          final written = await file.exists() ? await file.length() : 0;
+          if (expectedWritten != null && written < expectedWritten) {
+            task.status = DownloadStatus.failed;
+            task.failureReason = 'incomplete';
+            task.error =
+                'Download adhoora raha ($written / $expectedWritten '
+                'bytes). Retry dabao, wahi se aage badhega.';
+            task.speedBytesPerSecond = 0;
+          } else if (expectedWritten != null && written > expectedWritten) {
+            restartReason = 'size_mismatch';
+          } else {
+            // Complete tabhi jab size + checksum + APK structure +
+            // Android package check sab pass hon.
+            final problem = await _validate(task, file);
+            if (!isCurrent()) return;
+            if (problem != null) {
+              restartReason = problem;
+            } else {
+              task.downloadedBytes = written;
+              if (task.totalBytes == null || task.totalBytes == 0) {
+                task.totalBytes = written;
+              }
+              task.status = DownloadStatus.completed;
+              task.error = null;
+              task.failureReason = null;
+              task.speedBytesPerSecond = 0;
+            }
+          }
         }
-      }
-      final written = await file.exists() ? await file.length() : 0;
-      if (written <= 0 ||
-          (task.totalBytes != null &&
-              task.totalBytes! > 0 &&
-              written < task.totalBytes!)) {
+      } on DioException catch (e) {
+        if (!isCurrent()) return;
+        if (CancelToken.isCancel(e)) {
+          if (task.status == DownloadStatus.downloading) {
+            task.status = DownloadStatus.paused;
+          }
+          task.speedBytesPerSecond = 0;
+        } else if (e.response?.statusCode == 416 && existing > 0) {
+          // Range file se aage ka hai — purani file saaf karke fresh.
+          restartReason = 'range_mismatch';
+        } else {
+          task.status = DownloadStatus.failed;
+          final code = e.response?.statusCode;
+          task.failureReason = code != null ? 'http_$code' : 'network';
+          task.error = code != null
+              ? 'Server ne download roka (HTTP $code). Thodi der baad '
+                    'Retry karo; phir bhi na ho toh Official Page se lo.'
+              : 'Download fail hua. Internet check karke Retry karo — '
+                    'partial file se hi aage badhega.';
+          task.speedBytesPerSecond = 0;
+          AppLogger.error('Download fail ${task.slug}', e);
+        }
+      } catch (e) {
+        if (!isCurrent()) return;
         task.status = DownloadStatus.failed;
-        task.error = 'Download adhoora raha. Retry karo.';
+        task.failureReason = 'unknown';
+        task.error = 'Download fail hua. Dobara try karo.';
         task.speedBytesPerSecond = 0;
-        return;
-      }
-      task.downloadedBytes = written;
-      task.status = DownloadStatus.completed;
-      task.speedBytesPerSecond = 0;
-      if (task.totalBytes == null || task.totalBytes == 0) {
-        task.totalBytes = task.downloadedBytes;
-      }
-    } on DioException catch (e) {
-      if (!isCurrent()) return;
-      if (CancelToken.isCancel(e)) {
-        if (task.status == DownloadStatus.downloading) {
-          task.status = DownloadStatus.paused;
-        }
-      } else {
-        task.status = DownloadStatus.failed;
-        task.error = 'Download fail hua. Internet check karke retry karo.';
         AppLogger.error('Download fail ${task.slug}', e);
       }
-      task.speedBytesPerSecond = 0;
-    } catch (e) {
-      if (!isCurrent()) return;
-      task.status = DownloadStatus.failed;
-      task.error = 'Download fail hua. Dobara try karo.';
-      task.speedBytesPerSecond = 0;
-      AppLogger.error('Download fail ${task.slug}', e);
-    } finally {
-      // Purani run nayi run ka token/status na bigade (pause→resume race
-      // se button beech mein dead ho jata tha).
-      if (isCurrent()) {
-        _tokens.remove(task.slug);
-        notifyListeners();
-        await _persist();
+
+      if (restartReason != null && isCurrent()) {
+        // Galat file hamesha delete. Ek baar khud saaf download dobara;
+        // dusri baar wajah screen par, Retry bhi fresh hi karega.
+        await deleteFile();
+        task.downloadedBytes = 0;
+        task.speedBytesPerSecond = 0;
+        if (!freshRestartUsed) {
+          freshRestartUsed = true;
+          task.status = DownloadStatus.downloading;
+          task.error = null;
+          notifyListeners();
+          await _persist();
+          continue;
+        }
+        task.status = DownloadStatus.failed;
+        task.failureReason = restartReason;
+        task.error = failureMessage(restartReason);
+        task.filePath = null;
       }
+      break;
     }
+
+    if (isCurrent()) {
+      _tokens.remove(task.slug);
+      notifyListeners();
+      await _persist();
+    }
+  }
+
+  /// Dart validation + Android package archive check (native ho toh).
+  Future<String?> _validate(DownloadTask task, File file) async {
+    final problem = await validateApkFile(
+      file,
+      expectedBytes: task.totalBytes,
+      expectedSha256: task.expectedSha256,
+    );
+    if (problem != null) return problem;
+    final nativeOk = await InstallerChannel.validateApk(file.path);
+    if (nativeOk == false) return 'invalid_apk';
+    return null;
   }
 }
 
@@ -468,6 +837,20 @@ abstract final class InstallerChannel {
   }
 
   /// Downloaded APK file manager/viewer mein kholo (Open File).
+  /// Android package archive se asal APK check. Channel na ho toh
+  /// null (unknown) — Dart ZIP/checksum check tab bhi chalta hai.
+  static Future<bool?> validateApk(String filePath) async {
+    try {
+      return await _channel.invokeMethod<bool>('validateApk', {
+        'path': filePath,
+      });
+    } on MissingPluginException {
+      return null;
+    } catch (_) {
+      return null;
+    }
+  }
+
   static Future<bool> openApkFile(String filePath) async {
     try {
       return await _channel.invokeMethod<bool>('openApkFile', {

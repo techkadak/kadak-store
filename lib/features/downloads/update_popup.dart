@@ -74,6 +74,7 @@ class _UpdatePopupState extends ConsumerState<_UpdatePopup> {
           url: info.apkUrl!,
           version: info.version,
           totalBytes: info.apkSizeBytes,
+          expectedSha256: info.apkSha256,
         );
   }
 

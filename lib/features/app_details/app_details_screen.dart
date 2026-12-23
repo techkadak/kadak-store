@@ -794,9 +794,9 @@ class _DownloadPanelState extends ConsumerState<_DownloadPanel> {
         ref,
         tokens: tokens,
         filePath: task.filePath,
-        onRedownload: () => manager.startApp(app),
+        onRedownload: () => manager.startApp(app, forceFresh: true),
       ),
-      onRedownload: () => manager.startApp(app),
+      onRedownload: () => manager.startApp(app, forceFresh: true),
     );
   }
 }
@@ -1204,7 +1204,7 @@ class _BottomBar extends ConsumerWidget {
         ref,
         tokens: tokens,
         filePath: task!.filePath,
-        onRedownload: () => manager.startApp(app),
+        onRedownload: () => manager.startApp(app, forceFresh: true),
       );
     } else if (task?.status == DownloadStatus.downloading ||
         task?.status == DownloadStatus.preparing) {

@@ -1,4 +1,8 @@
 import 'dart:io';
+import 'dart:typed_data';
+
+import 'package:crypto/crypto.dart';
+import 'package:dio/dio.dart';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -35,6 +39,121 @@ CatalogApp _app(
   apkSizeBytes: apk ? 1000 : null,
   latestVersion: '1.0.0',
 );
+
+/// Minimal stored ZIP (APK jaisa structure) test ke liye.
+List<int> _zipBytes(Map<String, List<int>> entries) {
+  final out = BytesBuilder();
+  final central = BytesBuilder();
+  void u16(BytesBuilder b, int v) => b.add([v & 0xff, (v >> 8) & 0xff]);
+  void u32(BytesBuilder b, int v) =>
+      b.add([v & 0xff, (v >> 8) & 0xff, (v >> 16) & 0xff, (v >> 24) & 0xff]);
+  for (final entry in entries.entries) {
+    final name = entry.key.codeUnits;
+    final data = entry.value;
+    final offset = out.length;
+    u32(out, 0x04034b50);
+    u16(out, 20);
+    u16(out, 0);
+    u16(out, 0);
+    u16(out, 0);
+    u16(out, 0);
+    u32(out, 0);
+    u32(out, data.length);
+    u32(out, data.length);
+    u16(out, name.length);
+    u16(out, 0);
+    out.add(name);
+    out.add(data);
+
+    u32(central, 0x02014b50);
+    u16(central, 20);
+    u16(central, 20);
+    u16(central, 0);
+    u16(central, 0);
+    u16(central, 0);
+    u16(central, 0);
+    u32(central, 0);
+    u32(central, data.length);
+    u32(central, data.length);
+    u16(central, name.length);
+    u16(central, 0);
+    u16(central, 0);
+    u16(central, 0);
+    u16(central, 0);
+    u32(central, 0);
+    u32(central, offset);
+    central.add(name);
+  }
+  final cdOffset = out.length;
+  final cd = central.toBytes();
+  out.add(cd);
+  u32(out, 0x06054b50);
+  u16(out, 0);
+  u16(out, 0);
+  u16(out, entries.length);
+  u16(out, entries.length);
+  u32(out, cd.length);
+  u32(out, cdOffset);
+  u16(out, 0);
+  return out.toBytes();
+}
+
+class _FakeAdapter implements HttpClientAdapter {
+  _FakeAdapter(this.fullBytes, {this.range416 = false});
+  final List<int> fullBytes;
+  final bool range416;
+  final List<String?> ranges = [];
+
+  @override
+  Future<ResponseBody> fetch(
+    RequestOptions options,
+    Stream<Uint8List>? requestStream,
+    Future<void>? cancelFuture,
+  ) async {
+    final range = options.headers['Range'] as String?;
+    ranges.add(range);
+    if (range != null && range416) {
+      return ResponseBody.fromString('', 416);
+    }
+    if (range != null) {
+      final start = int.parse(
+        RegExp(r'bytes=(\d+)-').firstMatch(range)!.group(1)!,
+      );
+      final tail = fullBytes.sublist(start);
+      return ResponseBody.fromBytes(
+        tail,
+        206,
+        headers: {
+          Headers.contentLengthHeader: ['${tail.length}'],
+          'content-range': [
+            'bytes $start-${fullBytes.length - 1}/${fullBytes.length}',
+          ],
+        },
+      );
+    }
+    return ResponseBody.fromBytes(
+      fullBytes,
+      200,
+      headers: {
+        Headers.contentLengthHeader: ['${fullBytes.length}'],
+      },
+    );
+  }
+
+  @override
+  void close({bool force = false}) {}
+}
+
+Future<void> _waitDone(DownloadTask task) async {
+  for (var i = 0; i < 200; i++) {
+    if (task.status == DownloadStatus.completed ||
+        task.status == DownloadStatus.failed) {
+      return;
+    }
+    await Future<void>.delayed(const Duration(milliseconds: 10));
+  }
+  fail('download khatam nahi hua: ${task.status}');
+}
 
 void main() {
   test('Logo aur artwork assets asal file mein hain', () {
@@ -426,5 +545,157 @@ void main() {
     final bare = CatalogApp.fromJson({'slug': 'y', 'name': 'Y'});
     expect(bare.rating, isNull);
     expect(bare.screenshots, isEmpty);
+  });
+  test('Download file naam version+URL se alag — purana tail nahi judega', () {
+    final a = DownloadManager.fileNameFor(
+      slug: 'kadak-store-self',
+      version: '5.2.0',
+      url: 'https://example.com/v5.2.0.apk',
+    );
+    final b = DownloadManager.fileNameFor(
+      slug: 'kadak-store-self',
+      version: '5.3.0',
+      url: 'https://example.com/v5.3.0.apk',
+    );
+    expect(a, isNot(b));
+    expect(b, startsWith('kadak-store-self-5_3_0-'));
+  });
+
+  test('APK validation — size, checksum, structure sab check', () async {
+    final dir = await Directory.systemTemp.createTemp('kadak_validate');
+    addTearDown(() => dir.delete(recursive: true));
+    final bytes = _zipBytes({
+      'AndroidManifest.xml': [1, 2, 3],
+      'classes.dex': [4, 5, 6, 7],
+    });
+    final file = File('${dir.path}/app.apk');
+    await file.writeAsBytes(bytes);
+    final digest = sha256.convert(bytes).toString();
+    expect(
+      await DownloadManager.validateApkFile(
+        file,
+        expectedBytes: bytes.length,
+        expectedSha256: digest,
+      ),
+      isNull,
+    );
+    expect(
+      await DownloadManager.validateApkFile(
+        file,
+        expectedBytes: bytes.length + 1,
+      ),
+      'size_mismatch',
+    );
+    expect(
+      await DownloadManager.validateApkFile(file, expectedSha256: '0' * 64),
+      'checksum_mismatch',
+    );
+    // Mili-juli file: purana prefix + kata hua tail.
+    await file.writeAsBytes(bytes.sublist(0, bytes.length - 10));
+    expect(await DownloadManager.validateApkFile(file), 'invalid_zip');
+    await file.writeAsBytes('<html>error</html>'.codeUnits);
+    expect(await DownloadManager.validateApkFile(file), 'not_apk');
+  });
+
+  test('Checksum parse — GitHub digest aur .sha256 file', () {
+    final hex = 'a' * 64;
+    expect(UpdateService.parseSha256Digest('sha256:$hex'), hex);
+    expect(UpdateService.parseChecksumText('$hex  kadak.apk'), hex);
+    expect(UpdateService.parseSha256Digest('galat'), isNull);
+  });
+
+  test('Restore — purani shared-naam file delete, saaf retry', () async {
+    final dir = await Directory.systemTemp.createTemp('kadak_legacy');
+    addTearDown(() => dir.delete(recursive: true));
+    final legacy = File('${dir.path}/kadak-store-self.apk');
+    await legacy.writeAsBytes([1, 2, 3]);
+    final manager = DownloadManager();
+    manager.restore([
+      {
+        'slug': 'kadak-store-self',
+        'name': 'Kadak Store',
+        'url': 'https://example.com/v5.3.0.apk',
+        'version': '5.3.0',
+        'status': 'completed',
+        'downloadedBytes': 3,
+        'totalBytes': 3,
+        'filePath': legacy.path,
+      },
+    ]);
+    expect(await legacy.exists(), isFalse);
+    expect(manager.tasks.single.status, DownloadStatus.failed);
+    expect(manager.tasks.single.error, contains('saaf'));
+  });
+
+  test(
+    'Kharab resume checksum fail — galat file delete, fresh complete',
+    () async {
+      final dir = await Directory.systemTemp.createTemp('kadak_resume');
+      addTearDown(() => dir.delete(recursive: true));
+      final bytes = _zipBytes({
+        'AndroidManifest.xml': List.filled(50, 1),
+        'classes.dex': List.filled(80, 2),
+      });
+      const url = 'https://example.com/kadak-v5.4.0.apk';
+      final name = DownloadManager.fileNameFor(
+        slug: 'kadak-store-self',
+        version: '5.4.0',
+        url: url,
+      );
+      // Partial kharab hai (byte badla hua) par PK head sahi hai.
+      final partial = [...bytes.sublist(0, 40)];
+      partial[10] = 99;
+      await File('${dir.path}/$name').writeAsBytes(partial);
+      final adapter = _FakeAdapter(bytes);
+      final dio = Dio()..httpClientAdapter = adapter;
+      final manager = DownloadManager(
+        dio: dio,
+        downloadDirectoryProvider: () async => dir,
+      );
+      final task = manager.startTask(
+        slug: 'kadak-store-self',
+        name: 'Kadak Store',
+        url: url,
+        version: '5.4.0',
+        totalBytes: bytes.length,
+        expectedSha256: sha256.convert(bytes).toString(),
+      );
+      await _waitDone(task);
+      expect(task.status, DownloadStatus.completed);
+      expect(adapter.ranges.length, 2);
+      expect(adapter.ranges.first, 'bytes=40-');
+      expect(adapter.ranges.last, isNull);
+      expect(await File(task.filePath!).readAsBytes(), bytes);
+    },
+  );
+
+  test('Resume par 416 — purani file saaf, fresh complete', () async {
+    final dir = await Directory.systemTemp.createTemp('kadak_416');
+    addTearDown(() => dir.delete(recursive: true));
+    final bytes = _zipBytes({'AndroidManifest.xml': List.filled(30, 3)});
+    const url = 'https://example.com/kadak-v5.4.0.apk';
+    final name = DownloadManager.fileNameFor(
+      slug: 'kadak-store-self',
+      version: '5.4.0',
+      url: url,
+    );
+    await File('${dir.path}/$name').writeAsBytes(bytes.sublist(0, 20));
+    final adapter = _FakeAdapter(bytes, range416: true);
+    final dio = Dio()..httpClientAdapter = adapter;
+    final manager = DownloadManager(
+      dio: dio,
+      downloadDirectoryProvider: () async => dir,
+    );
+    final task = manager.startTask(
+      slug: 'kadak-store-self',
+      name: 'Kadak Store',
+      url: url,
+      version: '5.4.0',
+      totalBytes: bytes.length,
+      expectedSha256: sha256.convert(bytes).toString(),
+    );
+    await _waitDone(task);
+    expect(task.status, DownloadStatus.completed);
+    expect(adapter.ranges, ['bytes=20-', null]);
   });
 }

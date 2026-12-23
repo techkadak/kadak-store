@@ -145,9 +145,9 @@ class _DownloadTile extends ConsumerWidget {
             ref,
             tokens: tokens,
             filePath: task.filePath,
-            onRedownload: () => manager.resume(task),
+            onRedownload: () => manager.retry(task),
           ),
-          onRedownload: () => manager.resume(task),
+          onRedownload: () => manager.retry(task),
         ),
         Align(
           alignment: Alignment.centerRight,
