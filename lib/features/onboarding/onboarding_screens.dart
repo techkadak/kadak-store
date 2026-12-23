@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -11,6 +9,8 @@ import '../../design_system/tokens/kadak_tokens.dart';
 import '../../shared/providers/app_providers.dart';
 import '../../shared/widgets/buttons/kadak_buttons.dart';
 import '../../shared/widgets/cards/kadak_cards.dart';
+import '../launch/cinematic_launch.dart';
+import '../social/follow_like_popup.dart';
 
 /// Kadak Store logo — Rohit ka bheja hua asal logo har jagah
 /// (header, splash, welcome, auth). Asset na mile toh K fallback.
@@ -51,60 +51,8 @@ class KadakLogo extends StatelessWidget {
   }
 }
 
-class _ParticlesPainter extends CustomPainter {
-  _ParticlesPainter(this.progress, this.color);
-  final double progress;
-  final Color color;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final paint = Paint()..color = color.withValues(alpha: 0.5 * progress);
-    final random = math.Random(42);
-    for (var i = 0; i < 42; i++) {
-      final x = random.nextDouble() * size.width;
-      final y =
-          (random.nextDouble() * size.height -
-              progress * 26 * (0.4 + random.nextDouble())) %
-          size.height;
-      canvas.drawCircle(
-        Offset(x, y < 0 ? y + size.height : y),
-        1 + random.nextDouble() * 1.8,
-        paint,
-      );
-    }
-  }
-
-  @override
-  bool shouldRepaint(_ParticlesPainter old) => old.progress != progress;
-}
-
-class _RingPainter extends CustomPainter {
-  _RingPainter(this.progress, this.color);
-  final double progress;
-  final Color color;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final paint = Paint()
-      ..color = color
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 3
-      ..strokeCap = StrokeCap.round;
-    canvas.drawArc(
-      Offset.zero & size,
-      -math.pi / 2,
-      math.pi * 2 * progress,
-      false,
-      paint,
-    );
-  }
-
-  @override
-  bool shouldRepaint(_RingPainter old) => old.progress != progress;
-}
-
-/// Cinematic splash — 3500ms master timeline, exact overlap/boundary.
-/// Network ka wait nahi; timeline khatam hote hi aage.
+/// Cinematic splash — exact 3000ms, phir Instagram/YouTube/Telegram
+/// 3D flip sequence, phir onboarding/auth ya home.
 class SplashScreen extends ConsumerStatefulWidget {
   const SplashScreen({super.key});
 
@@ -112,28 +60,21 @@ class SplashScreen extends ConsumerStatefulWidget {
   ConsumerState<SplashScreen> createState() => _SplashScreenState();
 }
 
-class _SplashScreenState extends ConsumerState<SplashScreen>
-    with SingleTickerProviderStateMixin {
-  MasterTimeline? _timeline;
+class _SplashScreenState extends ConsumerState<SplashScreen> {
   bool _navigated = false;
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    if (_timeline != null) return;
-    final settings = ref.read(settingsProvider);
-    final motion = MotionPreferences.of(
-      context,
-      userReduceMotion: settings.reduceMotion,
-      userIntensity: settings.animationIntensity,
-    );
-    _timeline = MasterTimeline.splash(this, reducedMotion: motion.reduceMotion);
-    _timeline!.play().then((_) => _goNext());
-  }
 
   Future<void> _goNext() async {
     if (_navigated || !mounted) return;
     _navigated = true;
+    final settings = ref.read(settingsProvider);
+    final reduceMotion =
+        settings.reduceMotion || MediaQuery.disableAnimationsOf(context);
+    await FollowLikePopupController.showIfNeeded(
+      context,
+      tokens: ref.read(themeProvider),
+      reduceMotion: reduceMotion,
+    );
+    if (!mounted) return;
     final prefs = await ref.read(preferencesProvider.future);
     if (!mounted) return;
     if (prefs.onboardingDone) {
@@ -144,158 +85,12 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
   }
 
   @override
-  void dispose() {
-    _timeline?.dispose();
-    super.dispose();
-  }
-
-  @override
   Widget build(BuildContext context) {
-    final tokens = ref.watch(themeProvider);
-    final timeline = _timeline;
-    if (timeline == null) {
-      return Scaffold(backgroundColor: Colors.black, body: const SizedBox());
-    }
-    return Scaffold(
-      backgroundColor: Colors.black,
-      body: AnimatedBuilder(
-        animation: timeline,
-        builder: (context, _) {
-          final glow = timeline.valueFor('glow');
-          final particles = timeline.valueFor('particles');
-          final logo = timeline.valueFor('logo');
-          final ring = timeline.valueFor('ring');
-          final mascot = timeline.valueFor('mascot');
-          final title = timeline.valueFor('title');
-          final subtitle = timeline.valueFor('subtitle');
-          final loader = timeline.valueFor('loader');
-          final transition = timeline.valueFor('transition');
-          return Opacity(
-            opacity: 1 - transition * 0.25,
-            child: Stack(
-              fit: StackFit.expand,
-              children: [
-                DecoratedBox(
-                  decoration: BoxDecoration(
-                    gradient: RadialGradient(
-                      center: Alignment.center,
-                      radius: 1.1,
-                      colors: [
-                        tokens.accentSecondary.withValues(alpha: 0.34 * glow),
-                        tokens.accent.withValues(alpha: 0.16 * glow),
-                        Colors.black,
-                      ],
-                    ),
-                  ),
-                ),
-                Opacity(
-                  opacity: 0.32 * glow,
-                  child: Image.asset(
-                    KadakAssets.animeBackground,
-                    fit: BoxFit.cover,
-                    errorBuilder: (_, _, _) => const SizedBox.shrink(),
-                  ),
-                ),
-                CustomPaint(
-                  painter: _ParticlesPainter(particles, tokens.accent),
-                ),
-                Center(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      SizedBox(
-                        width: 168,
-                        height: 168,
-                        child: Stack(
-                          alignment: Alignment.center,
-                          children: [
-                            CustomPaint(
-                              size: const Size(168, 168),
-                              painter: _RingPainter(ring, tokens.accent),
-                            ),
-                            Opacity(
-                              opacity: logo,
-                              child: Transform.scale(
-                                scale: 0.65 + 0.35 * logo,
-                                child: const KadakLogo(size: 104),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(height: 20),
-                      Opacity(
-                        opacity: mascot,
-                        child: Transform.translate(
-                          offset: Offset(0, 14 * (1 - mascot)),
-                          child: ClipRRect(
-                            borderRadius: BorderRadius.circular(18),
-                            child: Image.asset(
-                              KadakAssets.updateRobot,
-                              width: 56,
-                              height: 56,
-                              fit: BoxFit.cover,
-                              errorBuilder: (_, _, _) => Icon(
-                                Icons.workspace_premium,
-                                size: 34,
-                                color: tokens.warning,
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 10),
-                      Opacity(
-                        opacity: title,
-                        child: Transform.translate(
-                          offset: Offset(0, 16 * (1 - title)),
-                          child: const Text(
-                            'KADAK STORE',
-                            style: TextStyle(
-                              color: Colors.white,
-                              fontSize: 34,
-                              fontWeight: FontWeight.w900,
-                              letterSpacing: 2.4,
-                            ),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      Opacity(
-                        opacity: subtitle,
-                        child: Text(
-                          'Discover. Download. Stay Updated.',
-                          style: TextStyle(
-                            color: tokens.textSecondary,
-                            fontSize: 15,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                Positioned(
-                  left: 72,
-                  right: 72,
-                  bottom: 64,
-                  child: Opacity(
-                    opacity: loader,
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(999),
-                      child: LinearProgressIndicator(
-                        value: loader,
-                        minHeight: 4,
-                        backgroundColor: tokens.surfaceRaised,
-                        color: tokens.accent,
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          );
-        },
-      ),
+    final settings = ref.watch(settingsProvider);
+    return KadakSplashScreen(
+      reduceMotion:
+          settings.reduceMotion || MediaQuery.disableAnimationsOf(context),
+      onComplete: _goNext,
     );
   }
 }

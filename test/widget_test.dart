@@ -13,6 +13,7 @@ import 'package:kadak_store/features/home/home_screen.dart';
 import 'package:kadak_store/features/settings/settings_screen.dart';
 import 'package:kadak_store/shared/models/catalog_app.dart';
 import 'package:kadak_store/shared/providers/app_providers.dart';
+import 'package:kadak_store/features/launch/cinematic_launch.dart';
 import 'package:kadak_store/features/social/follow_like_popup.dart';
 import 'package:kadak_store/shared/widgets/cards/card_animation.dart';
 import 'package:kadak_store/shared/widgets/effects/kadak_effects.dart';
@@ -102,8 +103,8 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('Follow popup flip se khulta hai, Maybe Later se band, '
-      'session mein dobara nahi', (tester) async {
+  testWidgets('Social sequence Instagram YouTube Telegram 3D flip se, '
+      'Maybe Later/X se next, session mein dobara nahi', (tester) async {
     FollowLikePopupController.resetForTest();
     await tester.binding.setSurfaceSize(const Size(390, 844));
     addTearDown(() => tester.binding.setSurfaceSize(null));
@@ -123,15 +124,22 @@ void main() {
       tokens: KadakThemes.neonLime,
     );
     await tester.pump();
-    await tester.pump(const Duration(milliseconds: 700));
-    expect(find.text('Maybe Later'), findsOneWidget);
-    expect(find.text('Subscribe on YouTube'), findsOneWidget);
-    expect(find.text('Follow on Instagram'), findsOneWidget);
-    expect(find.text('Join Telegram'), findsOneWidget);
-    await tester.tap(find.text('Maybe Later'));
+    await tester.pump(const Duration(milliseconds: 750));
+    // Pehla card Instagram.
+    expect(find.bySemanticsLabel('Follow on Instagram'), findsOneWidget);
+    expect(find.bySemanticsLabel('Maybe Later'), findsOneWidget);
+    await tester.tap(find.bySemanticsLabel('Maybe Later'));
+    await tester.pumpAndSettle();
+    // Dusra card YouTube, X se skip.
+    expect(find.bySemanticsLabel('Subscribe on YouTube'), findsOneWidget);
+    await tester.tap(find.bySemanticsLabel('Band karo'));
+    await tester.pumpAndSettle();
+    // Teesra card Telegram, Maybe Later se sequence khatam.
+    expect(find.bySemanticsLabel('Join on Telegram'), findsOneWidget);
+    await tester.tap(find.bySemanticsLabel('Maybe Later'));
     await tester.pumpAndSettle();
     expect(await shown, isTrue);
-    expect(find.text('Maybe Later'), findsNothing);
+    expect(find.bySemanticsLabel('Join on Telegram'), findsNothing);
     // Usi session mein dobara nahi khulta.
     expect(
       await FollowLikePopupController.showIfNeeded(
@@ -141,6 +149,27 @@ void main() {
       isFalse,
     );
     expect(tester.takeException(), isNull);
+  });
+
+  test('Cinematic splash exact 3 second, flip 700/450ms, card order sahi', () {
+    expect(KadakSplashScreen.duration, const Duration(milliseconds: 3000));
+    expect(
+      SocialFlipTransition.enterDuration,
+      const Duration(milliseconds: 700),
+    );
+    expect(
+      SocialFlipTransition.exitDuration,
+      const Duration(milliseconds: 450),
+    );
+    expect(SocialPopupSequence.cards.map((c) => c.name).toList(), [
+      'Instagram',
+      'YouTube',
+      'Telegram',
+    ]);
+    for (final card in SocialPopupSequence.cards) {
+      expect(card.artworkBytes.length, greaterThan(50000), reason: card.name);
+      expect(isSafeSocialUrl(card.url), isTrue, reason: card.name);
+    }
   });
 
   test('Social link sirf https wala safe hai', () {
@@ -309,20 +338,22 @@ void main() {
     expect(find.text('Kadak Store v9.9.9'), findsNothing);
   });
 
-  testWidgets('Popup cream theme par bhi dark readable hai', (tester) async {
-    await tester.binding.setSurfaceSize(const Size(390, 844));
+  testWidgets('Social card chhoti screen par bina clipping fit hota hai', (
+    tester,
+  ) async {
+    for (final size in [const Size(360, 640), const Size(800, 360)]) {
+      await tester.binding.setSurfaceSize(size);
+      final cream = KadakThemes.all.firstWhere((t) => t.name.contains('Cream'));
+      await tester.pumpWidget(
+        MaterialApp(
+          home: SocialPopupSequence(tokens: cream, reduceMotion: true),
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.bySemanticsLabel('Follow on Instagram'), findsOneWidget);
+      expect(tester.takeException(), isNull, reason: '$size');
+    }
     addTearDown(() => tester.binding.setSurfaceSize(null));
-    final cream = KadakThemes.all.firstWhere((t) => t.name.contains('Cream'));
-    await tester.pumpWidget(
-      MaterialApp(home: FollowLikePopup(tokens: cream, reduceMotion: true)),
-    );
-    await tester.pump(const Duration(milliseconds: 300));
-    expect(find.text('KADAK STORE'), findsOneWidget);
-    expect(find.text('Follow & Like Now  →'), findsOneWidget);
-    expect(find.text('Maybe Later'), findsOneWidget);
-    final heading = tester.widget<Text>(find.text('KADAK STORE'));
-    expect(heading.style?.color, Colors.white);
-    expect(tester.takeException(), isNull);
   });
 
   testWidgets('Download panel asal progress/speed/ETA + Pause/Cancel', (

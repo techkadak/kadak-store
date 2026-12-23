@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 /// Saare animation timings/curves ek jagah — Rohit ki exact timeline.
 /// Start times absolute offsets hain, sequential delay nahi.
 abstract final class AnimationConfig {
-  static const splashDuration = Duration(milliseconds: 3500);
+  static const splashDuration = Duration(milliseconds: 3000);
   static const welcomeDuration = Duration(milliseconds: 1600);
   static const pageTransition = Duration(milliseconds: 450);
   static const onboardingContent = Duration(milliseconds: 750);

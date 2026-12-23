@@ -92,7 +92,7 @@ class MasterTimeline extends ChangeNotifier {
     super.dispose();
   }
 
-  /// Splash ke exact tracks (3500ms master timeline).
+  /// Splash ke exact tracks (3000ms cinematic timeline).
   static MasterTimeline splash(
     TickerProvider vsync, {
     bool reducedMotion = false,
@@ -103,34 +103,22 @@ class MasterTimeline extends ChangeNotifier {
       duration: AnimationConfig.splashDuration,
       reducedMotion: reducedMotion,
       tracks: [
-        TimelineTrack(id: 'background', start: ms(0), end: ms(200)),
-        TimelineTrack(
-          id: 'glow',
-          start: ms(200),
-          end: ms(600),
-          decorative: true,
-        ),
+        TimelineTrack(id: 'glow', start: ms(0), end: ms(300), decorative: true),
         TimelineTrack(
           id: 'particles',
-          start: ms(400),
-          end: ms(1000),
+          start: ms(300),
+          end: ms(650),
           decorative: true,
         ),
-        TimelineTrack(id: 'logo', start: ms(650), end: ms(1350)),
-        TimelineTrack(
-          id: 'ring',
-          start: ms(900),
-          end: ms(1550),
-          curve: AnimationConfig.transitionCurve,
-        ),
-        TimelineTrack(id: 'mascot', start: ms(1250), end: ms(1850)),
-        TimelineTrack(id: 'title', start: ms(1650), end: ms(2150)),
-        TimelineTrack(id: 'subtitle', start: ms(1950), end: ms(2400)),
-        TimelineTrack(id: 'loader', start: ms(2250), end: ms(2850)),
+        TimelineTrack(id: 'logo', start: ms(650), end: ms(1100)),
+        TimelineTrack(id: 'mascot', start: ms(1100), end: ms(1550)),
+        TimelineTrack(id: 'ring', start: ms(1550), end: ms(1950)),
+        TimelineTrack(id: 'title', start: ms(1950), end: ms(2350)),
+        TimelineTrack(id: 'loader', start: ms(2350), end: ms(2700)),
         TimelineTrack(
           id: 'transition',
-          start: ms(2850),
-          end: ms(3500),
+          start: ms(2700),
+          end: ms(3000),
           curve: AnimationConfig.transitionCurve,
         ),
       ],

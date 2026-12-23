@@ -1,3 +1,17 @@
+## 6.1.0 — Cinematic Launch + Social Popup Sequence
+
+- App khulte hi 3 second ka cinematic splash: kaala background, laal +
+  neon-lime glow, particles, logo reveal, Rauba Bhai entry, ghoomta
+  energy ring, metallic KADAK STORE title sweep, loading particles,
+  phir smooth fade-out.
+- Splash ke baad teen social cards ek-ek karke 3D flip se: pehle
+  Instagram, phir YouTube, phir Telegram — Rohit ki bheji asal card
+  photo hi hai, design nahi badla. Button dabane par asal profile/
+  channel khulta hai, wapas aane par agla card. X ya Maybe Later se
+  card skip. Ek session mein ek hi baar, fresh launch par dobara.
+- Baaki sab waisa hi: themes, navigation, auth, download manager,
+  update popup — kuch nahi toota.
+
 ## 6.0.0 — Figma Master Design
 
 - Figma file Kadak Store Motion v5.9 mein naya page Kadak Master v6.0:
