@@ -266,10 +266,23 @@ class KadakBottomNav extends StatelessWidget {
               Stack(
                 clipBehavior: Clip.none,
                 children: [
-                  Icon(
-                    _icon(i, selected),
-                    size: 22,
-                    color: selected ? _selectedFg : _inactive,
+                  AnimatedScale(
+                    scale: selected && !reduceMotion ? 1.18 : 1,
+                    duration: reduceMotion
+                        ? Duration.zero
+                        : const Duration(milliseconds: 320),
+                    curve: Curves.easeOutBack,
+                    child: AnimatedRotation(
+                      turns: selected && !reduceMotion ? 0.02 : 0,
+                      duration: reduceMotion
+                          ? Duration.zero
+                          : const Duration(milliseconds: 320),
+                      child: Icon(
+                        _icon(i, selected),
+                        size: 22,
+                        color: selected ? _selectedFg : _inactive,
+                      ),
+                    ),
                   ),
                   if (badge != null)
                     Positioned(

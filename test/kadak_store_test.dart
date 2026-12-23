@@ -10,6 +10,7 @@ import 'package:kadak_store/design_system/tokens/kadak_tokens.dart';
 import 'package:kadak_store/features/downloads/download_manager.dart';
 import 'package:kadak_store/features/downloads/update_service.dart';
 import 'package:kadak_store/shared/models/catalog_app.dart';
+import 'package:kadak_store/shared/widgets/effects/kadak_effects.dart';
 
 CatalogApp _app(
   String slug, {
@@ -104,7 +105,7 @@ void main() {
 
   test('5-5 style options — download, nav, headline', () {
     expect(KadakDownloadStyle.values.length, 5);
-    expect(KadakHeadlineStyle.values.length, 5);
+    expect(KadakHeadlineStyle.values.length, 12);
     // Theme default + 6 nav variants.
     expect(KadakNavChoice.values.length, 7);
     expect(KadakDownloadStyle.byId('rocket'), KadakDownloadStyle.rocket);
@@ -113,8 +114,8 @@ void main() {
     // Purani saved choice naye variant par map hoti hai.
     expect(KadakNavChoice.byId('glassDock'), KadakNavChoice.liquidGlass);
     expect(KadakHeadlineStyle.byId('marker'), KadakHeadlineStyle.marker);
-    // 10 animation reference videos = 10 card styles.
-    expect(KadakCardAnimationStyle.values.length, 10);
+    // 10 reference videos + 10 effects library = 20 card styles.
+    expect(KadakCardAnimationStyle.values.length, 20);
     expect(
       KadakCardAnimationStyle.byId('neonTrace'),
       KadakCardAnimationStyle.neonTrace,
@@ -122,6 +123,24 @@ void main() {
     expect(
       KadakCardAnimationStyle.byId('galat'),
       KadakCardAnimationStyle.stackSwipe,
+    );
+  });
+
+  test('Effects library — 1200 se zyada variants, sab unique', () {
+    expect(KadakEffectRegistry.count, greaterThanOrEqualTo(1200));
+    expect(
+      KadakEffectRegistry.all.map((e) => e.id).toSet().length,
+      KadakEffectRegistry.count,
+    );
+    for (final category in KadakEffectCategory.values) {
+      expect(
+        KadakEffectRegistry.byCategory(category).length,
+        KadakMotionPrimitive.values.length * KadakEffectDirection.values.length,
+      );
+    }
+    expect(
+      KadakEffectRegistry.variantFor(KadakEffectCategory.card, 5),
+      KadakEffectRegistry.variantFor(KadakEffectCategory.card, 5),
     );
   });
 

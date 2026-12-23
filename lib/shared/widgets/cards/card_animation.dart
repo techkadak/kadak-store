@@ -223,6 +223,50 @@ class _AnimatedKadakCardState extends ConsumerState<AnimatedKadakCard>
               dy = 22 * remaining;
               rotateX = 0.22 * remaining;
               scale = 1 - 0.04 * remaining;
+            case KadakCardAnimationStyle.slideUp:
+              dy = 72 * remaining;
+              scale = 1 - 0.05 * remaining;
+            case KadakCardAnimationStyle.slideDown:
+              dy = -72 * remaining;
+              scale = 1 - 0.05 * remaining;
+            case KadakCardAnimationStyle.zoomIn:
+              final z = Curves.easeOutBack.transform(_controller.value);
+              scale = 0.45 + 0.55 * z;
+              opacity = (t * 1.7).clamp(0.0, 1.0);
+            case KadakCardAnimationStyle.bounceDrop:
+              final b = Curves.bounceOut.transform(_controller.value);
+              dy = -90 * (1 - b);
+              opacity = (t * 1.8).clamp(0.0, 1.0);
+            case KadakCardAnimationStyle.swingIn:
+              rotateZ =
+                  math.sin(_controller.value * math.pi * 2.6) *
+                  0.18 *
+                  remaining;
+              dy = 26 * remaining;
+            case KadakCardAnimationStyle.spiralIn:
+              final angle = remaining * math.pi * 1.8;
+              dx = math.cos(angle) * 42 * remaining;
+              dy = math.sin(angle) * 42 * remaining;
+              rotateZ = 0.55 * remaining;
+              scale = 1 - 0.24 * remaining;
+            case KadakCardAnimationStyle.waveIn:
+              dy =
+                  34 * remaining +
+                  math.sin(_controller.value * math.pi * 3) * 10 * remaining;
+              rotateZ =
+                  math.sin(_controller.value * math.pi * 2) * 0.05 * remaining;
+            case KadakCardAnimationStyle.glitchIn:
+              dx = math.sin(_controller.value * math.pi * 14) * 7 * remaining;
+              dy = math.cos(_controller.value * math.pi * 11) * 4 * remaining;
+              opacity = _controller.value < 0.85 ? (0.45 + 0.55 * t) : 1;
+            case KadakCardAnimationStyle.curtainOpen:
+              rotateY = -0.9 * remaining;
+              dx = -34 * remaining;
+              scale = 1 - 0.06 * remaining;
+            case KadakCardAnimationStyle.heartbeat:
+              final beat = math.sin(_controller.value * math.pi * 4);
+              scale = (0.88 + 0.12 * t) * (1 + 0.045 * beat.abs() * remaining);
+              opacity = (t * 1.6).clamp(0.0, 1.0);
           }
 
           final matrix = Matrix4.identity()

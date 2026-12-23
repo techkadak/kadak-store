@@ -7,6 +7,7 @@ import 'package:kadak_store/design_system/tokens/kadak_tokens.dart';
 import 'package:kadak_store/features/settings/settings_screen.dart';
 import 'package:kadak_store/features/social/follow_like_popup.dart';
 import 'package:kadak_store/shared/widgets/cards/card_animation.dart';
+import 'package:kadak_store/shared/widgets/effects/kadak_effects.dart';
 import 'package:kadak_store/shared/widgets/navigation/kadak_bottom_nav.dart';
 import 'package:kadak_store/shared/widgets/progress/download_animation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -171,6 +172,87 @@ void main() {
       await tester.pump(const Duration(seconds: 1));
       expect(find.text('Kadak Card'), findsOneWidget, reason: style.name);
       expect(tester.takeException(), isNull, reason: style.name);
+    }
+  });
+
+  testWidgets('Chalti headline marquee aur animated headline styles', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(360, 800));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    SharedPreferences.setMockInitialValues({});
+    for (final style in KadakHeadlineStyle.values) {
+      await tester.pumpWidget(
+        ProviderScope(
+          child: MaterialApp(
+            home: Scaffold(
+              body: Padding(
+                padding: const EdgeInsets.all(16),
+                child: KadakAnimatedHeadline(
+                  title: 'Daily Apps',
+                  tokens: KadakThemes.neonLime,
+                  style: style,
+                  base: const TextStyle(fontSize: 19),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(tester.takeException(), isNull, reason: style.name);
+    }
+    await tester.pumpWidget(
+      const ProviderScope(
+        child: MaterialApp(
+          home: Scaffold(
+            body: KadakMarquee(
+              text: 'LocalSend v1.17 • Kazumi • Aura Fitness',
+              style: TextStyle(fontSize: 13),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Effects library variants bina overflow render hote hain', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(360, 800));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    SharedPreferences.setMockInitialValues({});
+    // Har category ke kuch variants asal render karke dekho.
+    for (final category in KadakEffectCategory.values) {
+      for (final index in [0, 17, 55, 111]) {
+        await tester.pumpWidget(
+          ProviderScope(
+            child: MaterialApp(
+              home: Scaffold(
+                body: Center(
+                  child: KadakEffect(
+                    spec: KadakEffectRegistry.variantFor(category, index),
+                    tokens: KadakThemes.neonLime,
+                    child: const SizedBox(
+                      width: 120,
+                      height: 60,
+                      child: ColoredBox(color: Colors.teal),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pump(const Duration(milliseconds: 350));
+        expect(
+          tester.takeException(),
+          isNull,
+          reason: '${category.name}-$index',
+        );
+      }
     }
   });
 }

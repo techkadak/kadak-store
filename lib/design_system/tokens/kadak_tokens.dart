@@ -235,7 +235,7 @@ enum KadakNavChoice {
   };
 }
 
-/// 10 card animation styles — Rohit ke animation reference videos se.
+/// 20 card animation styles — 10 reference videos se + 10 effects library se.
 enum KadakCardAnimationStyle {
   stackSwipe('Stack Swipe', 'Card stack side se ghumta hua'),
   walletFan('Wallet Fan', 'Cards pankhe ki tarah khulte hain'),
@@ -246,7 +246,17 @@ enum KadakCardAnimationStyle {
   neonTrace('Neon Trace', 'Kinare par neon roshni daudti hai'),
   orbitSparkle('Orbit Sparkle', 'Chamak card ke chaaron or'),
   morphExpand('Morph Expand', 'Chhota icon phool kar card'),
-  tiltPress('3D Tilt', 'Dabane par 3D jhukav');
+  tiltPress('3D Tilt', 'Dabane par 3D jhukav'),
+  slideUp('Slide Up', 'Neeche se upar sarakta card'),
+  slideDown('Slide Down', 'Upar se neeche aata card'),
+  zoomIn('Zoom In', 'Chhote se bada hota card'),
+  bounceDrop('Bounce Drop', 'Uchhal kar girta card'),
+  swingIn('Swing In', 'Jhoolte hue aata card'),
+  spiralIn('Spiral In', 'Ghoomte hue beech mein jamta card'),
+  waveIn('Wave In', 'Leher ki tarah aata card'),
+  glitchIn('Glitch In', 'Halki glitch ke saath card'),
+  curtainOpen('Curtain Open', 'Parda khulne jaisa card'),
+  heartbeat('Heartbeat', 'Dhadkan jaisa pulse card');
 
   const KadakCardAnimationStyle(this.label, this.description);
   final String label;
@@ -258,13 +268,20 @@ enum KadakCardAnimationStyle {
   );
 }
 
-/// 5 headline styles — section headings par lagte hain.
+/// 12 headline styles — section headings par lagte hain, kuch chalte hue.
 enum KadakHeadlineStyle {
   bold('Bold', 'Mota saaf headline'),
   serif('Serif', 'Kitab wala serif headline'),
   neonGlow('Neon Glow', 'Chamakta hua neon headline'),
   outline('Outline', 'Khokhla outline headline'),
-  marker('Marker', 'Peeche marker highlight');
+  marker('Marker', 'Peeche marker highlight'),
+  marquee('Chalti Headline', 'Headline chalti rehti hai'),
+  waveLetters('Wave Letters', 'Akshar leher mein uchhalte hain'),
+  gradientShift('Gradient Shift', 'Rang badalta gradient headline'),
+  typewriter('Typewriter', 'Ek-ek akshar type hota hai'),
+  bounceLetters('Bounce Letters', 'Akshar uchhal kar aate hain'),
+  glowPulse('Glow Pulse', 'Dhadakti neon chamak'),
+  underlineDraw('Underline Draw', 'Neeche line khinchti hai');
 
   const KadakHeadlineStyle(this.label, this.description);
   final String label;

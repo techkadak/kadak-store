@@ -8,6 +8,7 @@ import '../app_icon.dart';
 import '../badges/kadak_badges.dart';
 import '../../providers/app_providers.dart';
 import '../buttons/kadak_buttons.dart';
+import '../effects/kadak_effects.dart';
 import 'card_animation.dart';
 
 /// Reference style compact app row — icon, naam, fayda, badges, download.
@@ -202,7 +203,10 @@ class KadakSectionHeader extends ConsumerWidget {
       crossAxisAlignment: CrossAxisAlignment.end,
       children: [
         if (icon != null) ...[
-          Icon(icon, size: 21, color: tokens.accent),
+          KadakFloating(
+            amplitude: 2.5,
+            child: Icon(icon, size: 21, color: tokens.accent),
+          ),
           const SizedBox(width: KadakSpacing.sm),
         ],
         Expanded(
@@ -210,7 +214,7 @@ class KadakSectionHeader extends ConsumerWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
             children: [
-              _HeadlineText(
+              KadakAnimatedHeadline(
                 title: title,
                 tokens: tokens,
                 style: headline,
@@ -238,74 +242,6 @@ class KadakSectionHeader extends ConsumerWidget {
             ),
           ),
       ],
-    );
-  }
-}
-
-/// 5 headline styles — bold, serif, neon glow, outline, marker.
-class _HeadlineText extends StatelessWidget {
-  const _HeadlineText({
-    required this.title,
-    required this.tokens,
-    required this.style,
-    required this.base,
-  });
-
-  final String title;
-  final KadakTokens tokens;
-  final KadakHeadlineStyle style;
-  final TextStyle? base;
-
-  @override
-  Widget build(BuildContext context) {
-    final size = base?.fontSize ?? 19;
-    final textStyle = switch (style) {
-      KadakHeadlineStyle.bold => base?.copyWith(fontWeight: FontWeight.w900),
-      KadakHeadlineStyle.serif => base?.copyWith(
-        fontFamily: 'serif',
-        fontWeight: FontWeight.w700,
-        letterSpacing: 0.2,
-      ),
-      KadakHeadlineStyle.neonGlow => base?.copyWith(
-        fontWeight: FontWeight.w900,
-        color: tokens.accent,
-        shadows: [
-          Shadow(color: tokens.accent.withValues(alpha: 0.8), blurRadius: 14),
-          Shadow(
-            color: tokens.accentSecondary.withValues(alpha: 0.6),
-            blurRadius: 26,
-          ),
-        ],
-      ),
-      KadakHeadlineStyle.outline => TextStyle(
-        fontSize: size,
-        fontWeight: FontWeight.w900,
-        letterSpacing: 0.6,
-        foreground: Paint()
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 1.3
-          ..color = tokens.textPrimary,
-      ),
-      KadakHeadlineStyle.marker => base?.copyWith(
-        fontWeight: FontWeight.w900,
-        color: tokens.isLight ? tokens.textPrimary : tokens.onAccent,
-      ),
-    };
-    final text = Text(
-      title,
-      maxLines: 1,
-      overflow: TextOverflow.ellipsis,
-      style: textStyle,
-    );
-    if (style != KadakHeadlineStyle.marker) return text;
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-      decoration: BoxDecoration(
-        color: tokens.accent,
-        borderRadius: BorderRadius.circular(6),
-        boxShadow: tokens.hardShadow ? tokens.shadow() : null,
-      ),
-      child: text,
     );
   }
 }

@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../design_system/themes/theme_builder.dart';
 import '../design_system/themes/themed_background.dart';
 import '../shared/providers/app_providers.dart';
+import '../shared/widgets/effects/kadak_effects.dart';
 import 'router/app_router.dart';
 
 class KadakStoreApp extends ConsumerWidget {
@@ -30,6 +31,7 @@ class KadakStoreApp extends ConsumerWidget {
             duration: reduceMotion ? Duration.zero : tokens.animationDuration,
             child: ThemedBackground(key: ValueKey(tokens.id), tokens: tokens),
           ),
+          Positioned.fill(child: KadakParticleField(tokens: tokens)),
           ?child,
         ],
       ),

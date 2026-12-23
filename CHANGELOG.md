@@ -1,3 +1,11 @@
+## 4.7.0 — Effects Library, Chalti Headline
+
+- 🎬 1344 motion effect variants — 12 categories (card, button, headline, navigation, hero, popup, download, loading, background, section, icon, badge) × 14 primitives × 8 directions, har ek asal render hota hai
+- 📰 Headline chalti rehti hai — home ticker marquee loop, chhoone par rukta hai; headline styles ab 12 (Marquee, Wave Letters, Gradient Shift, Typewriter, Bounce Letters, Glow Pulse, Underline Draw naye)
+- 🎴 Card animation styles ab 20 — Slide Up/Down, Zoom, Bounce Drop, Swing, Spiral, Wave, Glitch, Curtain, Heartbeat naye
+- 👆 Har button par press scale + glow, navigation icon bounce, hero pill floating, background mein chamakte particles, loading showcase animation
+- ⚙️ Settings mein Effect Intensity (Halka/Medium/High/Full Kadak) aur effects count; reduced motion par sab decorative band
+
 # Changelog
 
 ## 4.6.0 — Card Animation Styles

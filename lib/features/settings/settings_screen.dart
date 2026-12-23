@@ -10,6 +10,7 @@ import '../../design_system/tokens/kadak_tokens.dart';
 import '../../design_system/typography/kadak_typography.dart';
 import '../../shared/providers/app_providers.dart';
 import '../../shared/widgets/cards/card_animation.dart';
+import '../../shared/widgets/effects/kadak_effects.dart';
 import '../../shared/widgets/cards/kadak_cards.dart';
 import '../../shared/widgets/dialogs/kadak_dialogs.dart';
 import '../../shared/widgets/navigation/kadak_bottom_nav.dart';
@@ -163,9 +164,24 @@ class SettingsScreen extends ConsumerWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
-                      'Animation Intensity',
-                      style: TextStyle(fontWeight: FontWeight.w700),
+                    Text(
+                      'Effect Intensity — '
+                      '${settings.animationIntensity < 0.34
+                          ? 'Halka'
+                          : settings.animationIntensity < 0.67
+                          ? 'Medium'
+                          : settings.animationIntensity < 0.95
+                          ? 'High'
+                          : 'Full Kadak'} '
+                      '(${(settings.animationIntensity * 100).round()}%)',
+                      style: const TextStyle(fontWeight: FontWeight.w700),
+                    ),
+                    Text(
+                      'Effects library: ${KadakEffectRegistry.count} motion '
+                      'variants — card, button, headline, nav, hero, '
+                      'popup, download, loading, background, section, '
+                      'icon, badge sab par.',
+                      style: Theme.of(context).textTheme.bodySmall,
                     ),
                     Slider(
                       value: settings.animationIntensity,
@@ -447,7 +463,8 @@ class _StyleSelectors extends ConsumerWidget {
           ),
         ),
         selector<KadakCardAnimationStyle>(
-          title: 'Card Animation (10 styles)',
+          title:
+              'Card Animation (${KadakCardAnimationStyle.values.length} styles)',
           options: KadakCardAnimationStyle.values,
           selected: settings.cardAnimationStyle,
           label: (o) => o.label,
@@ -461,7 +478,7 @@ class _StyleSelectors extends ConsumerWidget {
         ),
         Text(settings.cardAnimationStyle.description, style: text.bodySmall),
         selector<KadakHeadlineStyle>(
-          title: 'Headline Style (5 styles)',
+          title: 'Headline Style (${KadakHeadlineStyle.values.length} styles)',
           options: KadakHeadlineStyle.values,
           selected: settings.headlineStyle,
           label: (o) => o.label,
@@ -486,44 +503,18 @@ class _HeadlinePreview extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final base = TextStyle(
-      fontSize: 19,
-      color: tokens.textPrimary,
-      fontWeight: FontWeight.w900,
-    );
-    final styled = switch (style) {
-      KadakHeadlineStyle.bold => base,
-      KadakHeadlineStyle.serif => base.copyWith(
-        fontFamily: 'serif',
-        fontWeight: FontWeight.w700,
+    return SizedBox(
+      width: 130,
+      child: KadakAnimatedHeadline(
+        title: 'Daily Apps',
+        tokens: tokens,
+        style: style,
+        base: TextStyle(
+          fontSize: 17,
+          color: tokens.textPrimary,
+          fontWeight: FontWeight.w900,
+        ),
       ),
-      KadakHeadlineStyle.neonGlow => base.copyWith(
-        color: tokens.accent,
-        shadows: [
-          Shadow(color: tokens.accent.withValues(alpha: 0.8), blurRadius: 12),
-        ],
-      ),
-      KadakHeadlineStyle.outline => TextStyle(
-        fontSize: 19,
-        fontWeight: FontWeight.w900,
-        foreground: Paint()
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 1.2
-          ..color = tokens.textPrimary,
-      ),
-      KadakHeadlineStyle.marker => base.copyWith(
-        color: tokens.isLight ? tokens.textPrimary : tokens.onAccent,
-      ),
-    };
-    final text = Text('Daily Apps', style: styled);
-    if (style != KadakHeadlineStyle.marker) return text;
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-      decoration: BoxDecoration(
-        color: tokens.accent,
-        borderRadius: BorderRadius.circular(6),
-      ),
-      child: text,
     );
   }
 }

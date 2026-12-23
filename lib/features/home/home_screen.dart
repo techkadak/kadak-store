@@ -12,6 +12,7 @@ import '../../shared/widgets/app_icon.dart';
 import '../../shared/widgets/cards/card_animation.dart';
 import '../../shared/widgets/cards/kadak_cards.dart';
 import '../../shared/widgets/dialogs/kadak_dialogs.dart';
+import '../../shared/widgets/effects/kadak_effects.dart';
 import '../onboarding/onboarding_screens.dart';
 
 /// Home — reference structure: header, Hi Rohit, search, ticker,
@@ -88,7 +89,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     return Scaffold(
       body: SafeArea(
         child: catalogAsync.when(
-          loading: () => const Center(child: CircularProgressIndicator()),
+          loading: () => Center(
+            child: KadakLoadingShowcase(
+              tokens: tokens,
+              label: 'Apps aa rahe hain…',
+            ),
+          ),
           error: (error, _) => EmptyState(
             tokens: tokens,
             title: 'Catalog nahi aaya',
@@ -678,7 +684,10 @@ class _Ticker extends StatelessWidget {
               shape: BoxShape.circle,
               gradient: LinearGradient(colors: tokens.accentGradient),
             ),
-            child: Icon(Icons.bolt, size: 18, color: tokens.onAccent),
+            child: KadakFloating(
+              amplitude: 1.6,
+              child: Icon(Icons.bolt, size: 18, color: tokens.onAccent),
+            ),
           ),
           const SizedBox(width: 9),
           Text(
@@ -691,13 +700,9 @@ class _Ticker extends StatelessWidget {
           ),
           const SizedBox(width: 8),
           Expanded(
-            child: SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: Text(
-                text,
-                maxLines: 1,
-                style: TextStyle(fontSize: 12.5, color: tokens.textPrimary),
-              ),
+            child: KadakMarquee(
+              text: text,
+              style: TextStyle(fontSize: 12.5, color: tokens.textPrimary),
             ),
           ),
           Icon(Icons.double_arrow, size: 17, color: tokens.accent),
@@ -766,21 +771,24 @@ class _HeroHighlight extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 5,
-                  ),
-                  decoration: BoxDecoration(
-                    color: tokens.accent,
-                    borderRadius: BorderRadius.circular(999),
-                  ),
-                  child: Text(
-                    "🔥 Today's Highlight",
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w900,
-                      color: tokens.onAccent,
+                KadakFloating(
+                  amplitude: 2,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 5,
+                    ),
+                    decoration: BoxDecoration(
+                      color: tokens.accent,
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                    child: Text(
+                      "🔥 Today's Highlight",
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w900,
+                        color: tokens.onAccent,
+                      ),
                     ),
                   ),
                 ),
