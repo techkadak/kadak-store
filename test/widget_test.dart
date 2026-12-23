@@ -473,4 +473,69 @@ void main() {
     expect(find.text('Wallpapers'), findsNothing);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('Home exact order, 360-430 widths overflow nahi', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    CatalogApp app(String slug, String name) => CatalogApp(
+      slug: slug,
+      name: name,
+      category: 'Tools',
+      tag: 'Kaam ka app',
+      description: 'Asal description jo card par dikhegi.',
+      limit: '',
+      guide: const [],
+      iconUrl: null,
+      emoji: '📱',
+      dateAdded: '2026-12-23',
+      trending: true,
+      link: 'https://example.com/$slug',
+      repo: 'owner/$slug',
+      apkUrl: 'https://example.com/$slug.apk',
+      apkSizeBytes: 1024,
+      latestVersion: '1.0.0',
+    );
+    final catalog = Catalog(
+      generatedAt: '2026-12-23',
+      apps: [app('alpha', 'Alpha'), app('beta', 'Beta'), app('gamma', 'Gamma')],
+    );
+    for (final width in [360.0, 375.0, 390.0, 414.0, 430.0]) {
+      await tester.binding.setSurfaceSize(Size(width, 844));
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            catalogProvider.overrideWith((ref) async => catalog),
+            downloadManagerProvider.overrideWith((ref) => DownloadManager()),
+          ],
+          child: MaterialApp(key: ValueKey(width), home: const HomeScreen()),
+        ),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(find.text('Hi Rohit 👋'), findsOneWidget, reason: 'width $width');
+      expect(find.text('Discover Something New'), findsOneWidget);
+      final seen = <String>[];
+      const headings = [
+        "Today's Featured App",
+        'Rauba Bhai',
+        'Categories',
+        'Popular apps everyone is exploring.',
+        'Fresh releases and important updates for you.',
+        'Recently Added',
+      ];
+      for (var i = 0; i < 60; i++) {
+        for (final h in headings) {
+          if (!seen.contains(h) && find.text(h).evaluate().isNotEmpty) {
+            seen.add(h);
+          }
+        }
+        if (seen.length == headings.length) break;
+        await tester.drag(find.byType(ListView).first, const Offset(0, -320));
+        await tester.pump(const Duration(milliseconds: 60));
+      }
+      expect(seen, headings, reason: 'order width $width');
+      expect(find.text('Wallpapers'), findsNothing);
+      expect(tester.takeException(), isNull, reason: 'overflow width $width');
+    }
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+  });
 }

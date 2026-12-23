@@ -83,15 +83,29 @@ class _HomeBody extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final pick = catalog.todaysPick;
-    final daily = catalog.dailyUpdates.take(10).toList();
-    final newToday = catalog.newToday;
-    final top3 = catalog.leaderboard(limit: 3);
-    final todaysApps = newToday.isNotEmpty
-        ? newToday
-        : catalog.dailyUpdates.take(8).toList();
+    final trending = catalog.leaderboard(limit: 5);
     final newAndUpdated = catalog.dailyUpdates.take(8).toList();
+    final recentlyAdded = catalog.dailyUpdates.take(5).toList();
+    final tickerApps = catalog.dailyUpdates.take(6).toList();
+    Widget cards(List<CatalogApp> apps, {bool markNew = false}) => Column(
+      children: [
+        for (final app in apps) ...[
+          CompactAppCard(
+            app: app,
+            tokens: tokens,
+            isNew: markNew && catalog.isNewToday(app),
+            onTap: () => context.push('/app/${app.slug}'),
+            onDownload: () => onDownload(app),
+          ),
+          const SizedBox(height: 10),
+        ],
+      ],
+    );
+    // Exact order: Header, Welcome Hero, Today's Featured, Rauba
+    // carousel, Search, Categories, Latest ticker, Trending,
+    // New & Updated, Recently Added, phir baaki asal sections.
     return ListView(
-      padding: const EdgeInsets.fromLTRB(18, 14, 18, 28),
+      padding: const EdgeInsets.fromLTRB(18, 14, 18, 110),
       children: [
         _Header(tokens: tokens),
         const SizedBox(height: 18),
@@ -99,7 +113,14 @@ class _HomeBody extends StatelessWidget {
         const SizedBox(height: 14),
         _QuickTiles(tokens: tokens),
         if (pick != null) ...[
-          const SizedBox(height: 18),
+          const SizedBox(height: 22),
+          KadakSectionHeader(
+            title: "Today's Featured App",
+            subtitle: 'Aaj ka sabse kadak pick',
+            icon: Icons.local_fire_department,
+            tokens: tokens,
+          ),
+          const SizedBox(height: 12),
           AnimatedKadakCard(
             tokens: tokens,
             child: _TodaysAppCard(
@@ -109,42 +130,36 @@ class _HomeBody extends StatelessWidget {
             ),
           ),
         ],
-        const SizedBox(height: 18),
+        const SizedBox(height: 22),
+        KadakSectionHeader(
+          title: 'Rauba Bhai',
+          subtitle: 'Kadak Store ke official banners',
+          icon: Icons.pets,
+          tokens: tokens,
+        ),
+        const SizedBox(height: 12),
         AnimatedKadakCard(
           tokens: tokens,
           child: _RaubaBhaiBannerCarousel(tokens: tokens),
         ),
         const SizedBox(height: 16),
         _SearchPill(tokens: tokens),
-        const SizedBox(height: 14),
-        _CategoryCards(catalog: catalog, tokens: tokens),
-        const SizedBox(height: 14),
-        _Ticker(
-          tokens: tokens,
-          label: 'Latest Update:',
-          apps: todaysApps.take(6).toList(),
-        ),
-        const SizedBox(height: 24),
-        _ReferenceSectionHeader(
-          title: 'New & Updated Apps',
-          subtitle: 'Fresh releases & important updates for you.',
-          tokens: tokens,
-          onSeeAll: () => context.push('/list/daily'),
-        ),
-        const SizedBox(height: 14),
-        _GetAppsRow(
-          apps: newAndUpdated,
-          tokens: tokens,
-          onDownload: onDownload,
-        ),
-        const SizedBox(height: 22),
-        _CollectionBanner(catalog: catalog, tokens: tokens),
         const SizedBox(height: 22),
         KadakSectionHeader(
+          title: 'Categories',
+          subtitle: 'Asal catalog counts ke saath',
+          icon: Icons.grid_view_rounded,
+          tokens: tokens,
+          onViewAll: () => context.push('/categories'),
+        ),
+        const SizedBox(height: 12),
+        _CategoryCards(catalog: catalog, tokens: tokens),
+        const SizedBox(height: 14),
+        _Ticker(tokens: tokens, label: 'Latest Updates', apps: tickerApps),
+        const SizedBox(height: 24),
+        KadakSectionHeader(
           title: 'Trending Apps',
-          subtitle: catalog.trendingApps.isEmpty
-              ? 'Asal catalog signals se'
-              : '${catalog.trendingApps.length} trending apps • asal catalog se',
+          subtitle: 'Popular apps everyone is exploring.',
           icon: Icons.workspace_premium,
           tokens: tokens,
           onViewAll: () => context.go('/explore'),
@@ -155,6 +170,42 @@ class _HomeBody extends StatelessWidget {
           index: 1,
           child: _TrendingBanner(tokens: tokens),
         ),
+        const SizedBox(height: 12),
+        for (final ranked in trending) ...[
+          CompactAppCard(
+            app: ranked.app,
+            tokens: tokens,
+            rank: ranked.rank,
+            onTap: () => context.push('/app/${ranked.app.slug}'),
+            onDownload: () => onDownload(ranked.app),
+          ),
+          const SizedBox(height: 10),
+        ],
+        const SizedBox(height: 14),
+        _ReferenceSectionHeader(
+          title: 'New & Updated Apps',
+          subtitle: 'Fresh releases and important updates for you.',
+          tokens: tokens,
+          onSeeAll: () => context.push('/list/daily'),
+        ),
+        const SizedBox(height: 14),
+        _GetAppsRow(
+          apps: newAndUpdated,
+          tokens: tokens,
+          onDownload: onDownload,
+        ),
+        const SizedBox(height: 24),
+        KadakSectionHeader(
+          title: 'Recently Added',
+          subtitle: 'Explore the newest additions to Kadak Store.',
+          icon: Icons.new_releases,
+          tokens: tokens,
+          onViewAll: () => context.push('/list/daily'),
+        ),
+        const SizedBox(height: 12),
+        cards(recentlyAdded, markNew: true),
+        const SizedBox(height: 14),
+        _CollectionBanner(catalog: catalog, tokens: tokens),
         const SizedBox(height: 24),
         KadakSectionHeader(
           title: 'Editor Picks',
@@ -164,15 +215,7 @@ class _HomeBody extends StatelessWidget {
           onViewAll: () => context.go('/explore'),
         ),
         const SizedBox(height: 12),
-        for (final app in catalog.editorPicks.take(4)) ...[
-          CompactAppCard(
-            app: app,
-            tokens: tokens,
-            onTap: () => context.push('/app/${app.slug}'),
-            onDownload: () => onDownload(app),
-          ),
-          const SizedBox(height: 10),
-        ],
+        cards(catalog.editorPicks.take(4).toList()),
         const SizedBox(height: 14),
         KadakSectionHeader(
           title: 'Android Apps',
@@ -182,15 +225,7 @@ class _HomeBody extends StatelessWidget {
           onViewAll: () => context.push('/list/apps'),
         ),
         const SizedBox(height: 12),
-        for (final app in catalog.androidApps.take(4)) ...[
-          CompactAppCard(
-            app: app,
-            tokens: tokens,
-            onTap: () => context.push('/app/${app.slug}'),
-            onDownload: () => onDownload(app),
-          ),
-          const SizedBox(height: 10),
-        ],
+        cards(catalog.androidApps.take(4).toList()),
         const SizedBox(height: 14),
         KadakSectionHeader(
           title: 'PC Software',
@@ -214,84 +249,7 @@ class _HomeBody extends StatelessWidget {
             ),
           )
         else
-          for (final app in catalog.pcApps.take(4)) ...[
-            CompactAppCard(
-              app: app,
-              tokens: tokens,
-              onTap: () => context.push('/app/${app.slug}'),
-              onDownload: () => onDownload(app),
-            ),
-            const SizedBox(height: 10),
-          ],
-        const SizedBox(height: 24),
-        KadakSectionHeader(
-          title: 'Daily Updates',
-          subtitle: 'Fresh apps, every day.',
-          icon: Icons.new_releases,
-          tokens: tokens,
-          onViewAll: () => context.push('/list/daily'),
-        ),
-        const SizedBox(height: 12),
-        for (final app in daily.take(5)) ...[
-          CompactAppCard(
-            app: app,
-            tokens: tokens,
-            isNew: catalog.isNewToday(app),
-            onTap: () => context.push('/app/${app.slug}'),
-            onDownload: () => onDownload(app),
-          ),
-          const SizedBox(height: 10),
-        ],
-        const SizedBox(height: 14),
-        KadakSectionHeader(
-          title: 'New Apps Today',
-          subtitle: newToday.isEmpty
-              ? 'Aaj koi naya app catalog mein nahi aaya'
-              : '${newToday.length} naye apps aaj',
-          icon: Icons.local_fire_department,
-          tokens: tokens,
-          onViewAll: () => context.push('/list/daily'),
-        ),
-        const SizedBox(height: 12),
-        if (newToday.isEmpty)
-          GlassCard(
-            tokens: tokens,
-            child: Text(
-              'Not enough data yet — jab aaj ke apps catalog mein '
-              'aayenge, yahan NEW badge ke saath dikhenge.',
-              style: TextStyle(color: tokens.textSecondary),
-            ),
-          )
-        else
-          for (final app in newToday.take(5)) ...[
-            CompactAppCard(
-              app: app,
-              tokens: tokens,
-              isNew: true,
-              onTap: () => context.push('/app/${app.slug}'),
-              onDownload: () => onDownload(app),
-            ),
-            const SizedBox(height: 10),
-          ],
-        const SizedBox(height: 14),
-        KadakSectionHeader(
-          title: 'Top 3 Apps',
-          subtitle: 'Asal catalog signals se ranking',
-          icon: Icons.emoji_events,
-          tokens: tokens,
-          onViewAll: () => context.go('/explore'),
-        ),
-        const SizedBox(height: 12),
-        for (final ranked in top3) ...[
-          CompactAppCard(
-            app: ranked.app,
-            tokens: tokens,
-            rank: ranked.rank,
-            onTap: () => context.push('/app/${ranked.app.slug}'),
-            onDownload: () => onDownload(ranked.app),
-          ),
-          const SizedBox(height: 10),
-        ],
+          cards(catalog.pcApps.take(4).toList()),
         const SizedBox(height: 14),
         KadakSectionHeader(
           title: 'Saare Apps',
@@ -300,15 +258,7 @@ class _HomeBody extends StatelessWidget {
           onViewAll: () => context.push('/list/apps'),
         ),
         const SizedBox(height: 12),
-        for (final app in catalog.apps.take(8)) ...[
-          CompactAppCard(
-            app: app,
-            tokens: tokens,
-            onTap: () => context.push('/app/${app.slug}'),
-            onDownload: () => onDownload(app),
-          ),
-          const SizedBox(height: 10),
-        ],
+        cards(catalog.apps.take(8).toList()),
       ],
     );
   }
@@ -471,9 +421,20 @@ class _Greeting extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 6),
+              const SizedBox(height: 4),
               Text(
-                'Discover handpicked, useful & powerful '
-                'Android apps everyday. ⚡',
+                'Discover Something New',
+                style: TextStyle(
+                  fontFamily: tokens.headingFontFamily,
+                  fontSize: 21,
+                  height: 1.1,
+                  fontWeight: FontWeight.w900,
+                  color: tokens.accent,
+                ),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                'Explore powerful apps, games and tools every day.',
                 style: TextStyle(
                   fontSize: 13.5,
                   height: 1.35,
@@ -681,6 +642,14 @@ class _CategoryCards extends StatelessWidget {
 /// (standard phone par ~190-220, max 240, chhote phone par proportional
 /// kam), orientation par LayoutBuilder se recalculate. BoxFit.contain:
 /// mascot face/body/branding crop nahi hota.
+const _raubaSlides = <(String, String)>[
+  ('Rauba Bhai', 'Kadak Store ka apna mascot'),
+  ('Power Mode On', 'Apps, games aur tools — sab kadak'),
+  ('Neon Hunt', 'Roz naye free apps ki khoj'),
+  ('Boss Level', 'Premium picks, bina paisa'),
+  ('Tech Kadak', 'Rohit Saini ke saath roz update'),
+];
+
 class _RaubaBhaiBannerCarousel extends StatefulWidget {
   const _RaubaBhaiBannerCarousel({required this.tokens});
   final KadakTokens tokens;
@@ -775,19 +744,69 @@ class _RaubaBhaiBannerCarouselState extends State<_RaubaBhaiBannerCarousel> {
                       label:
                           'Rauba Bhai banner ${i + 1} of '
                           '${KadakAssets.raubaBhaiBanners.length}',
-                      child: Image.asset(
-                        KadakAssets.raubaBhaiBanners[i],
-                        fit: BoxFit.contain,
-                        alignment: Alignment.center,
-                        errorBuilder: (_, _, _) => Container(
-                          color: tokens.surface,
-                          alignment: Alignment.center,
-                          child: Icon(
-                            Icons.image_not_supported_outlined,
-                            color: tokens.textMuted,
-                            size: 36,
+                      child: Stack(
+                        fit: StackFit.expand,
+                        children: [
+                          Image.asset(
+                            KadakAssets.raubaBhaiBanners[i],
+                            fit: BoxFit.contain,
+                            alignment: Alignment.center,
+                            errorBuilder: (_, _, _) => Container(
+                              color: tokens.surface,
+                              alignment: Alignment.center,
+                              child: Icon(
+                                Icons.image_not_supported_outlined,
+                                color: tokens.textMuted,
+                                size: 36,
+                              ),
+                            ),
                           ),
-                        ),
+                          Positioned(
+                            left: 14,
+                            bottom: 12,
+                            right: 120,
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 12,
+                                vertical: 8,
+                              ),
+                              decoration: BoxDecoration(
+                                color: Colors.black.withValues(alpha: 0.55),
+                                borderRadius: BorderRadius.circular(14),
+                                border: Border.all(
+                                  color: tokens.accent.withValues(alpha: 0.6),
+                                ),
+                              ),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Text(
+                                    _raubaSlides[i].$1,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 16,
+                                      fontWeight: FontWeight.w900,
+                                    ),
+                                  ),
+                                  Text(
+                                    _raubaSlides[i].$2,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      color: Colors.white.withValues(
+                                        alpha: 0.85,
+                                      ),
+                                      fontSize: 11.5,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                   ),
@@ -1373,25 +1392,29 @@ class _TrendingBanner extends StatelessWidget {
                   style: TextStyle(fontSize: 12, color: tokens.textSecondary),
                 ),
                 const Spacer(),
-                FilledButton.icon(
-                  onPressed: () => context.go('/explore'),
-                  style: FilledButton.styleFrom(
-                    backgroundColor: tokens.accent,
-                    foregroundColor: tokens.onAccent,
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 16,
-                      vertical: 10,
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: FilledButton.icon(
+                    onPressed: () => context.go('/explore'),
+                    style: FilledButton.styleFrom(
+                      backgroundColor: tokens.accent,
+                      foregroundColor: tokens.onAccent,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 10,
+                      ),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                      textStyle: const TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w900,
+                      ),
                     ),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(999),
-                    ),
-                    textStyle: const TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w900,
-                    ),
+                    icon: const Text('Explore Trending'),
+                    label: const Icon(Icons.arrow_forward, size: 17),
                   ),
-                  icon: const Text('Explore Trending'),
-                  label: const Icon(Icons.arrow_forward, size: 17),
                 ),
               ],
             ),

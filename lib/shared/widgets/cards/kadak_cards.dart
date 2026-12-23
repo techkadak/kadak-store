@@ -214,11 +214,15 @@ class KadakSectionHeader extends ConsumerWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
             children: [
-              KadakAnimatedHeadline(
-                title: title,
-                tokens: tokens,
-                style: headline,
-                base: text.titleLarge,
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: KadakAnimatedHeadline(
+                  title: title,
+                  tokens: tokens,
+                  style: headline,
+                  base: text.titleLarge,
+                ),
               ),
               if (subtitle != null)
                 Text(

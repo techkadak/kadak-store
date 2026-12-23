@@ -1,3 +1,9 @@
+## 5.6.0 — Homepage Exact Order Restructure
+
+- Home sections exact order: Header, Welcome Hero (Hi Rohit / Discover Something New + 4 shortcuts), Today's Featured App, Rauba Bhai carousel (har slide headline/subtitle), Search, Categories (Apps/Games/Tools/More, asal counts), Latest Updates ticker, Trending Apps (ranked cards), New & Updated Apps, Recently Added.
+- Har section par headline + subtitle; bottom nav Today/Apps/Games/Search/My Apps.
+- 360/375/390/414/430 widths par overflow test.
+
 ## 5.5.0 — Premium Neon Home Redesign
 
 - Home reference style: Kadak Store header (Store neon), Hi Rohit
