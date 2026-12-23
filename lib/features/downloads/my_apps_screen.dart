@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/utilities/format.dart';
 import '../../design_system/components/state_views.dart';
@@ -13,6 +12,7 @@ import '../../shared/widgets/cards/kadak_cards.dart';
 import '../../shared/widgets/progress/download_progress.dart';
 import 'download_manager.dart';
 import 'install_flow.dart';
+import 'update_popup.dart';
 import 'update_service.dart';
 
 /// My Apps — downloads (asal progress, pause/resume/cancel/retry/install),
@@ -207,8 +207,7 @@ class _DownloadTile extends ConsumerWidget {
                   icon: Icons.refresh,
                   onPressed: () => manager.retry(task),
                 ),
-              if (task.status == DownloadStatus.completed &&
-                  task.filePath != null)
+              if (task.status == DownloadStatus.completed)
                 PrimaryButton(
                   label: 'Install',
                   tokens: tokens,
@@ -217,7 +216,8 @@ class _DownloadTile extends ConsumerWidget {
                     context,
                     ref,
                     tokens: tokens,
-                    filePath: task.filePath!,
+                    filePath: task.filePath,
+                    onRedownload: () => manager.resume(task),
                   ),
                 ),
               if (task.status != DownloadStatus.completed)
@@ -329,23 +329,19 @@ class UpdateCenterScreen extends ConsumerWidget {
                       tokens: tokens,
                       icon: Icons.download,
                       onPressed: () async {
-                        if (info.apkUrl != null) {
-                          ref
-                              .read(downloadManagerProvider)
-                              .startTask(
-                                slug: 'kadak-store-self',
-                                name: 'Kadak Store',
-                                url: info.apkUrl!,
-                                version: info.version,
-                                totalBytes: info.apkSizeBytes,
-                              );
-                          if (context.mounted) context.go('/my-apps');
-                        } else {
-                          await launchUrl(
-                            Uri.parse(info.releaseUrl),
-                            mode: LaunchMode.externalApplication,
-                          );
-                        }
+                        final installed = await ref.read(
+                          installedVersionProvider.future,
+                        );
+                        if (!context.mounted) return;
+                        await showKadakUpdatePopup(
+                          context,
+                          tokens: tokens,
+                          info: info,
+                          installedVersion: installed,
+                          reduceMotion:
+                              ref.read(settingsProvider).reduceMotion ||
+                              MediaQuery.disableAnimationsOf(context),
+                        );
                       },
                     ),
                   ],

@@ -13,6 +13,7 @@ import '../../features/explore/explore_screen.dart';
 import '../../features/home/home_screen.dart';
 import '../../features/onboarding/onboarding_screens.dart';
 import '../../features/downloads/download_manager.dart';
+import '../../features/downloads/update_popup.dart';
 import '../../features/settings/settings_screen.dart';
 import '../../features/social/follow_like_popup.dart';
 import '../../features/wallpapers/wallpaper_screen.dart';
@@ -115,11 +116,45 @@ class _ShellState extends ConsumerState<_Shell> {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) async {
-      await Future<void>.delayed(const Duration(milliseconds: 700));
+      await Future<void>.delayed(const Duration(milliseconds: 500));
       if (!mounted) return;
       final settings = ref.read(settingsProvider);
       final reduceMotion =
           settings.reduceMotion || MediaQuery.disableAnimationsOf(context);
+      // App khulte hi update popup sabse pehle — download/install
+      // popup ke andar hi, phir Follow & Like popup.
+      if (settings.updateNotifications) {
+        try {
+          final info = await ref.read(selfUpdateProvider.future);
+          if (mounted && info != null) {
+            final prefs = await ref.read(preferencesProvider.future);
+            final manager = ref.read(downloadManagerProvider);
+            final existing = manager.taskFor(
+              selfUpdateSlug,
+              version: info.version,
+            );
+            final dismissed =
+                prefs.dismissedUpdateVersion == info.version &&
+                existing == null;
+            if (mounted && !dismissed) {
+              final installed = await ref.read(installedVersionProvider.future);
+              if (mounted) {
+                await showKadakUpdatePopup(
+                  context,
+                  tokens: ref.read(themeProvider),
+                  info: info,
+                  installedVersion: installed,
+                  reduceMotion: reduceMotion,
+                  onLater: () => prefs.setDismissedUpdateVersion(info.version),
+                );
+              }
+            }
+          }
+        } catch (_) {
+          // Update check fail ho toh app normal khulta hai.
+        }
+      }
+      if (!mounted) return;
       await FollowLikePopupController.showIfNeeded(
         context,
         tokens: ref.read(themeProvider),

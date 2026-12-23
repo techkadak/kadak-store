@@ -376,6 +376,8 @@ void main() {
       },
     ]);
     expect(manager.tasks.length, 1);
-    expect(manager.tasks.single.status, DownloadStatus.completed);
+    // Completed task ki APK file na ho toh Install dead lagta tha —
+    // ab woh failed banti hai taaki Retry/Redownload dikhe.
+    expect(manager.tasks.single.status, DownloadStatus.failed);
   });
 }

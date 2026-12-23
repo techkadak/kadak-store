@@ -4,6 +4,8 @@ import 'package:kadak_store/design_system/themes/kadak_themes.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:kadak_store/design_system/themes/theme_builder.dart';
 import 'package:kadak_store/design_system/tokens/kadak_tokens.dart';
+import 'package:kadak_store/features/downloads/update_popup.dart';
+import 'package:kadak_store/features/downloads/update_service.dart';
 import 'package:kadak_store/features/settings/settings_screen.dart';
 import 'package:kadak_store/features/social/follow_like_popup.dart';
 import 'package:kadak_store/shared/widgets/cards/card_animation.dart';
@@ -254,5 +256,48 @@ void main() {
         );
       }
     }
+  });
+
+  testWidgets('Update popup detail + Later band hota hai', (tester) async {
+    await tester.binding.setSurfaceSize(const Size(390, 844));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    var later = false;
+    await tester.pumpWidget(
+      ProviderScope(
+        child: MaterialApp(
+          home: Scaffold(
+            body: Builder(
+              builder: (context) => FilledButton(
+                onPressed: () => showKadakUpdatePopup(
+                  context,
+                  tokens: KadakThemes.neonDark,
+                  info: const SelfUpdateInfo(
+                    version: '9.9.9',
+                    changelog: 'Naya feature aaya hai',
+                    apkUrl: 'https://example.com/app.apk',
+                    apkSizeBytes: 62 * 1024 * 1024,
+                    releaseUrl: 'https://example.com/release',
+                  ),
+                  installedVersion: '4.8.0',
+                  reduceMotion: true,
+                  onLater: () => later = true,
+                ),
+                child: const Text('Kholo'),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('Kholo'));
+    await tester.pumpAndSettle();
+    expect(find.text('Kadak Store v9.9.9'), findsOneWidget);
+    expect(find.text('Naya feature aaya hai'), findsOneWidget);
+    expect(find.text('Update Now — Yahi Download Karo'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await tester.tap(find.text('Later'));
+    await tester.pumpAndSettle();
+    expect(later, isTrue);
+    expect(find.text('Kadak Store v9.9.9'), findsNothing);
   });
 }

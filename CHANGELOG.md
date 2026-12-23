@@ -1,3 +1,10 @@
+## 4.8.0 — Install Button Fix + Update Popup Inline
+
+- 🔧 Install button beech mein dead nahi hoga — APK file gayab ho toh wajah + Dobara Download, permission na ho toh Settings, installer na khule toh feedback; double-tap guard
+- ⏸️ Pause→Resume race fix — purani download run nayi run ka button/status nahi bigaadegi; adhoora download completed nahi banta
+- 🚀 App khulte hi premium update popup poori detail ke saath — version, size, What's New
+- ⬇️ Update popup ke andar hi download — asal progress, pause/cancel, complete hote hi wahi Install button; download section jaana nahi padta
+
 ## 4.7.0 — Effects Library, Chalti Headline
 
 - 🎬 1344 motion effect variants — 12 categories (card, button, headline, navigation, hero, popup, download, loading, background, section, icon, badge) × 14 primitives × 8 directions, har ek asal render hota hai

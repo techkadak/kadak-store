@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../app/configuration/app_config.dart';
-import '../../core/utilities/format.dart';
 import '../../design_system/components/state_views.dart';
 import '../../design_system/tokens/kadak_tokens.dart';
 import '../../shared/models/catalog_app.dart';
@@ -11,7 +10,6 @@ import '../../shared/providers/app_providers.dart';
 import '../../shared/widgets/app_icon.dart';
 import '../../shared/widgets/cards/card_animation.dart';
 import '../../shared/widgets/cards/kadak_cards.dart';
-import '../../shared/widgets/dialogs/kadak_dialogs.dart';
 import '../../shared/widgets/effects/kadak_effects.dart';
 import '../onboarding/onboarding_screens.dart';
 
@@ -25,54 +23,6 @@ class HomeScreen extends ConsumerStatefulWidget {
 }
 
 class _HomeScreenState extends ConsumerState<HomeScreen> {
-  bool _updateChecked = false;
-
-  @override
-  void initState() {
-    super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) => _checkSelfUpdate());
-  }
-
-  Future<void> _checkSelfUpdate() async {
-    if (_updateChecked) return;
-    _updateChecked = true;
-    final settings = ref.read(settingsProvider);
-    if (!settings.updateNotifications) return;
-    final info = await ref.read(selfUpdateProvider.future);
-    if (!mounted || info == null) return;
-    final prefs = await ref.read(preferencesProvider.future);
-    if (!mounted || prefs.dismissedUpdateVersion == info.version) return;
-    final tokens = ref.read(themeProvider);
-    final installed = await ref.read(installedVersionProvider.future);
-    if (!mounted) return;
-    await showUpdateDialog(
-      context,
-      tokens: tokens,
-      appName: 'Kadak Store',
-      installedVersion: installed,
-      latestVersion: info.version,
-      changelog: info.changelog,
-      sizeLabel: info.apkSizeBytes == null
-          ? null
-          : formatBytes(info.apkSizeBytes),
-      onDownload: () {
-        if (info.apkUrl != null) {
-          ref
-              .read(downloadManagerProvider)
-              .startTask(
-                slug: 'kadak-store-self',
-                name: 'Kadak Store',
-                url: info.apkUrl!,
-                version: info.version,
-                totalBytes: info.apkSizeBytes,
-              );
-          context.go('/my-apps');
-        }
-      },
-      onLater: () => prefs.setDismissedUpdateVersion(info.version),
-    );
-  }
-
   Future<void> _download(CatalogApp app) async {
     if (app.pcOnly || !app.hasDirectApk) {
       context.push('/app/${app.slug}');

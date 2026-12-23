@@ -1,7 +1,7 @@
 name: kadak_store
 description: "Kadak Store by Tech Kadak — premium open-source Android app store. Founder & Developer: Rohit Saini."
 publish_to: 'none'
-version: 4.7.0+40012
+version: 4.8.0+40013
 
 environment:
   sdk: ^3.10.0

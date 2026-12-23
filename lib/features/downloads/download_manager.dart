@@ -103,6 +103,24 @@ class DownloadManager extends ChangeNotifier {
   final Future<void> Function(List<Map<String, dynamic>>)? onPersist;
   final List<DownloadTask> tasks = [];
   final Map<String, CancelToken> _tokens = {};
+  final Map<String, int> _runIds = {};
+  bool installInProgress = false;
+
+  void setInstallInProgress(bool value) {
+    if (installInProgress == value) return;
+    installInProgress = value;
+    notifyListeners();
+  }
+
+  static bool apkFileReady(String? path) {
+    if (path == null || path.isEmpty) return false;
+    try {
+      final file = File(path);
+      return file.existsSync() && file.lengthSync() > 0;
+    } catch (_) {
+      return false;
+    }
+  }
 
   void restore(List<Map<String, dynamic>> history) {
     final byKey = <String, DownloadTask>{};
@@ -113,6 +131,17 @@ class DownloadManager extends ChangeNotifier {
           (task.status == DownloadStatus.completed &&
               old.status != DownloadStatus.completed)) {
         byKey[key] = task;
+      }
+    }
+    // Completed likha ho par APK file gayab ho toh Install button dead
+    // lagta tha — aisi task ko failed bana do taaki Retry dikhe.
+    for (final task in byKey.values) {
+      if (task.status == DownloadStatus.completed &&
+          !apkFileReady(task.filePath)) {
+        task.status = DownloadStatus.failed;
+        task.error = 'APK file nahi mili. Dobara download karo.';
+        task.downloadedBytes = 0;
+        task.filePath = null;
       }
     }
     tasks
@@ -127,9 +156,11 @@ class DownloadManager extends ChangeNotifier {
     await onPersist?.call(tasks.map((t) => t.toJson()).toList());
   }
 
-  DownloadTask? taskFor(String slug) {
+  DownloadTask? taskFor(String slug, {String? version}) {
     for (final t in tasks) {
-      if (t.slug == slug) return t;
+      if (t.slug == slug && (version == null || t.version == version)) {
+        return t;
+      }
     }
     return null;
   }
@@ -165,9 +196,15 @@ class DownloadManager extends ChangeNotifier {
     for (final t in tasks) {
       if (t.slug == slug && t.version == version) {
         if (t.status == DownloadStatus.downloading ||
-            t.status == DownloadStatus.preparing ||
-            t.status == DownloadStatus.completed) {
+            t.status == DownloadStatus.preparing) {
           return t;
+        }
+        if (t.status == DownloadStatus.completed && apkFileReady(t.filePath)) {
+          return t;
+        }
+        if (t.status == DownloadStatus.completed) {
+          t.downloadedBytes = 0;
+          t.filePath = null;
         }
         t.error = null;
         unawaited(_run(t));
@@ -208,6 +245,7 @@ class DownloadManager extends ChangeNotifier {
   }
 
   Future<void> cancel(DownloadTask task) async {
+    _runIds[task.slug] = (_runIds[task.slug] ?? 0) + 1;
     _tokens[task.slug]?.cancel('cancelled');
     task.status = DownloadStatus.cancelled;
     task.speedBytesPerSecond = 0;
@@ -220,6 +258,7 @@ class DownloadManager extends ChangeNotifier {
   }
 
   Future<void> remove(DownloadTask task) async {
+    _runIds[task.slug] = (_runIds[task.slug] ?? 0) + 1;
     _tokens[task.slug]?.cancel('removed');
     tasks.remove(task);
     notifyListeners();
@@ -227,7 +266,11 @@ class DownloadManager extends ChangeNotifier {
   }
 
   Future<void> _run(DownloadTask task) async {
+    final runId = (_runIds[task.slug] ?? 0) + 1;
+    _runIds[task.slug] = runId;
+    bool isCurrent() => _runIds[task.slug] == runId;
     final file = await _fileFor(task);
+    if (!isCurrent()) return;
     task.filePath = file.path;
     var existing = 0;
     if (await file.exists()) existing = await file.length();
@@ -270,6 +313,7 @@ class DownloadManager extends ChangeNotifier {
       );
       try {
         await for (final chunk in body.stream) {
+          if (!isCurrent()) break;
           sink.add(chunk);
           task.downloadedBytes += chunk.length;
           final nowMs = stopwatch.elapsedMilliseconds;
@@ -285,12 +329,25 @@ class DownloadManager extends ChangeNotifier {
       } finally {
         await sink.close();
       }
+      if (!isCurrent()) return;
+      final written = await file.exists() ? await file.length() : 0;
+      if (written <= 0 ||
+          (task.totalBytes != null &&
+              task.totalBytes! > 0 &&
+              written < task.totalBytes!)) {
+        task.status = DownloadStatus.failed;
+        task.error = 'Download adhoora raha. Retry karo.';
+        task.speedBytesPerSecond = 0;
+        return;
+      }
+      task.downloadedBytes = written;
       task.status = DownloadStatus.completed;
       task.speedBytesPerSecond = 0;
       if (task.totalBytes == null || task.totalBytes == 0) {
         task.totalBytes = task.downloadedBytes;
       }
     } on DioException catch (e) {
+      if (!isCurrent()) return;
       if (CancelToken.isCancel(e)) {
         if (task.status == DownloadStatus.downloading) {
           task.status = DownloadStatus.paused;
@@ -302,14 +359,19 @@ class DownloadManager extends ChangeNotifier {
       }
       task.speedBytesPerSecond = 0;
     } catch (e) {
+      if (!isCurrent()) return;
       task.status = DownloadStatus.failed;
       task.error = 'Download fail hua. Dobara try karo.';
       task.speedBytesPerSecond = 0;
       AppLogger.error('Download fail ${task.slug}', e);
     } finally {
-      _tokens.remove(task.slug);
-      notifyListeners();
-      await _persist();
+      // Purani run nayi run ka token/status na bigade (pause→resume race
+      // se button beech mein dead ho jata tha).
+      if (isCurrent()) {
+        _tokens.remove(task.slug);
+        notifyListeners();
+        await _persist();
+      }
     }
   }
 }

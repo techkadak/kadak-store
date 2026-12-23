@@ -165,7 +165,7 @@ class _InlineDownload extends ConsumerWidget {
       );
     }
     final manager = ref.watch(downloadManagerProvider);
-    final task = manager.taskFor(app.slug);
+    final task = manager.taskFor(app.slug, version: app.latestVersion);
     final reduceMotion = ref.watch(settingsProvider).reduceMotion;
     Widget child;
     if (task == null || task.status == DownloadStatus.cancelled) {
@@ -198,14 +198,13 @@ class _InlineDownload extends ConsumerWidget {
           ),
           const SizedBox(height: 10),
           FilledButton.icon(
-            onPressed: task.filePath == null
-                ? null
-                : () => installWithPermission(
-                    context,
-                    ref,
-                    tokens: tokens,
-                    filePath: task.filePath!,
-                  ),
+            onPressed: () => installWithPermission(
+              context,
+              ref,
+              tokens: tokens,
+              filePath: task.filePath,
+              onRedownload: () => manager.startApp(app),
+            ),
             icon: const Icon(Icons.install_mobile),
             label: const Text('Install'),
           ),

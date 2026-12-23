@@ -43,7 +43,7 @@ class PrimaryButton extends StatelessWidget {
                   : tokens.accent,
               shadowColor: Colors.transparent,
               foregroundColor: tokens.onAccent,
-              minimumSize: const Size.fromHeight(KadakSpacing.buttonHeight),
+              minimumSize: const Size(64, KadakSpacing.buttonHeight),
               shape: RoundedRectangleBorder(
                 borderRadius: tokens.buttonBorderRadius,
                 side: tokens.hardShadow
@@ -114,7 +114,7 @@ class SecondaryButton extends StatelessWidget {
         style: OutlinedButton.styleFrom(
           foregroundColor: tokens.textPrimary,
           side: BorderSide(color: tokens.border, width: tokens.borderWidth),
-          minimumSize: const Size.fromHeight(KadakSpacing.buttonHeight),
+          minimumSize: const Size(64, KadakSpacing.buttonHeight),
           shape: RoundedRectangleBorder(
             borderRadius: tokens.buttonBorderRadius,
           ),

@@ -5,26 +5,91 @@ import '../../design_system/tokens/kadak_tokens.dart';
 import '../../shared/providers/app_providers.dart';
 import 'download_manager.dart';
 
-/// Install permission flow — settings se wapas aane par recheck,
-/// granted ho toh pending install khud continue.
-Future<void> installWithPermission(
+void _snack(BuildContext context, String message) {
+  if (!context.mounted) return;
+  ScaffoldMessenger.of(context)
+    ..hideCurrentSnackBar()
+    ..showSnackBar(SnackBar(content: Text(message)));
+}
+
+/// Install flow — har haal mein feedback, dead button kabhi nahi.
+/// File gayab ho, permission na ho, ya installer na khule — user ko
+/// wajah aur agla step hamesha dikhta hai. Settings se wapas aane par
+/// granted ho toh pending install khud continue hota hai.
+Future<bool> installWithPermission(
   BuildContext context,
   WidgetRef ref, {
   required KadakTokens tokens,
-  required String filePath,
+  required String? filePath,
+  VoidCallback? onRedownload,
 }) async {
   final manager = ref.read(downloadManagerProvider);
-  if (await InstallerChannel.canInstall()) {
-    await InstallerChannel.installApk(filePath);
-    return;
+  if (manager.installInProgress) {
+    _snack(context, 'Install shuru ho raha hai, ek second ruko…');
+    return false;
   }
+  if (!DownloadManager.apkFileReady(filePath)) {
+    if (!context.mounted) return false;
+    final redownload = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        backgroundColor: tokens.surface,
+        shape: RoundedRectangleBorder(
+          borderRadius: tokens.cardBorderRadius,
+          side: BorderSide(color: tokens.border, width: tokens.borderWidth),
+        ),
+        title: const Text(
+          'APK file nahi mili',
+          style: TextStyle(fontWeight: FontWeight.w800),
+        ),
+        content: const Text(
+          'Download ki hui file phone mein nahi mil rahi, isliye install '
+          'nahi ho sakta. Dobara download karke phir Install dabao.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('Baad Mein'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: const Text('Dobara Download Karo'),
+          ),
+        ],
+      ),
+    );
+    if (redownload == true) onRedownload?.call();
+    return false;
+  }
+
+  manager.setInstallInProgress(true);
+  try {
+    if (await InstallerChannel.canInstall()) {
+      final opened = await InstallerChannel.installApk(filePath!);
+      if (context.mounted) {
+        _snack(
+          context,
+          opened
+              ? 'Android installer khul raha hai…'
+              : 'Installer nahi khula. Install button phir dabao.',
+        );
+      }
+      return opened;
+    }
+  } finally {
+    manager.setInstallInProgress(false);
+  }
+
   manager.pendingInstallPath = filePath;
-  if (!context.mounted) return;
+  if (!context.mounted) return false;
   await showDialog<void>(
     context: context,
     builder: (context) => AlertDialog(
       backgroundColor: tokens.surface,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+      shape: RoundedRectangleBorder(
+        borderRadius: tokens.cardBorderRadius,
+        side: BorderSide(color: tokens.border, width: tokens.borderWidth),
+      ),
       title: const Text(
         'Install permission chahiye',
         style: TextStyle(fontWeight: FontWeight.w800),
@@ -45,13 +110,21 @@ Future<void> installWithPermission(
         FilledButton(
           onPressed: () async {
             Navigator.of(context).pop();
-            await InstallerChannel.openInstallSettings();
+            final opened = await InstallerChannel.openInstallSettings();
+            if (!opened && context.mounted) {
+              _snack(
+                context,
+                'Settings nahi khuli. Phone Settings → Apps → Kadak Store '
+                '→ Install unknown apps on karo, phir Install dabao.',
+              );
+            }
           },
           child: const Text('Settings Kholo'),
         ),
       ],
     ),
   );
+  return false;
 }
 
 /// App resume par pending install recheck — shell mein ek baar lagta hai.
@@ -83,10 +156,25 @@ class _InstallResumeWatcherState extends ConsumerState<InstallResumeWatcher>
     if (state != AppLifecycleState.resumed) return;
     final manager = ref.read(downloadManagerProvider);
     final pending = manager.pendingInstallPath;
-    if (pending == null) return;
+    if (pending == null || manager.installInProgress) return;
+    if (!DownloadManager.apkFileReady(pending)) {
+      manager.pendingInstallPath = null;
+      if (mounted) {
+        _snack(context, 'APK file nahi mili. Dobara download karo.');
+      }
+      return;
+    }
     if (await InstallerChannel.canInstall()) {
       manager.pendingInstallPath = null;
-      await InstallerChannel.installApk(pending);
+      manager.setInstallInProgress(true);
+      try {
+        final opened = await InstallerChannel.installApk(pending);
+        if (!opened && mounted) {
+          _snack(context, 'Installer nahi khula. Install button phir dabao.');
+        }
+      } finally {
+        manager.setInstallInProgress(false);
+      }
     }
     // Denied: pending rehta hai, Install dabane par dialog phir aayega.
   }

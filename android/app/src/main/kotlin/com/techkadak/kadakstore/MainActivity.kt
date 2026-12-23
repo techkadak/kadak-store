@@ -51,21 +51,26 @@ class MainActivity : FlutterActivity() {
     }
 
     private fun installApk(path: String): Boolean {
-        val file = File(path)
-        if (!file.exists()) return false
-        if (!canRequestInstall()) return false
-        val uri = FileProvider.getUriForFile(
-            this,
-            "$packageName.fileprovider",
-            file
-        )
-        val intent = Intent(Intent.ACTION_VIEW).apply {
-            setDataAndType(uri, "application/vnd.android.package-archive")
-            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        return try {
+            val file = File(path)
+            if (!file.exists() || file.length() == 0L) return false
+            if (!canRequestInstall()) return false
+            val uri = FileProvider.getUriForFile(
+                this,
+                "$packageName.fileprovider",
+                file
+            )
+            val intent = Intent(Intent.ACTION_VIEW).apply {
+                setDataAndType(uri, "application/vnd.android.package-archive")
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            startActivity(intent)
+            true
+        } catch (e: Exception) {
+            // Installer na khule toh Dart ko false mile, button dead na lage.
+            false
         }
-        startActivity(intent)
-        return true
     }
 
     private fun openInstallSettings(): Boolean {
