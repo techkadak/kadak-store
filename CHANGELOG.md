@@ -1,3 +1,9 @@
+## 4.9.0 — Social Popup Patch Review
+
+- 🔍 Bheji gayi social popup zip safety-check ki — koi secret/malicious code nahi, lekin code purana duplicate tha aur compile bug bhi tha, isliye poora copy nahi kiya
+- ✅ Zip ke achhe hisse existing popup mein jode — sirf https social link khulega, double-tap se link do baar nahi khulega
+- ↩️ Back button dabane par popup flip-out animation se band hoga, achanak gayab nahi hoga
+
 ## 4.8.0 — Install Button Fix + Update Popup Inline
 
 - 🔧 Install button beech mein dead nahi hoga — APK file gayab ho toh wajah + Dobara Download, permission na ho toh Settings, installer na khule toh feedback; double-tap guard

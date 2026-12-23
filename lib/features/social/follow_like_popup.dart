@@ -102,7 +102,27 @@ class PopupFlipAnimation extends StatelessWidget {
   }
 }
 
-class SocialMediaActionButton extends StatelessWidget {
+/// Zip patch se liya gaya achha hissa: sirf https social link khulega,
+/// khaali/galat/dusri scheme wala URL chup-chaap ignore hoga.
+bool isSafeSocialUrl(String value) {
+  final uri = Uri.tryParse(value.trim());
+  return uri != null && uri.scheme == 'https' && uri.host.isNotEmpty;
+}
+
+Future<bool> openSocialUrl(String value) async {
+  if (!isSafeSocialUrl(value)) return false;
+  try {
+    return await launchUrl(
+      Uri.parse(value.trim()),
+      mode: LaunchMode.externalApplication,
+    );
+  } catch (_) {
+    // Link na khule toh popup wahin rehta hai, crash nahi.
+    return false;
+  }
+}
+
+class SocialMediaActionButton extends StatefulWidget {
   const SocialMediaActionButton({
     super.key,
     required this.icon,
@@ -122,17 +142,29 @@ class SocialMediaActionButton extends StatelessWidget {
   final bool light;
   final VoidCallback? onOpened;
 
+  @override
+  State<SocialMediaActionButton> createState() =>
+      _SocialMediaActionButtonState();
+}
+
+class _SocialMediaActionButtonState extends State<SocialMediaActionButton> {
+  bool _opening = false;
+
   Future<void> _open() async {
-    onOpened?.call();
-    try {
-      await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
-    } catch (_) {
-      // Link na khule toh popup wahin rehta hai, crash nahi.
-    }
+    if (_opening) return; // double-tap se do baar link nahi khulega
+    setState(() => _opening = true);
+    widget.onOpened?.call();
+    await openSocialUrl(widget.url);
+    if (mounted) setState(() => _opening = false);
   }
 
   @override
   Widget build(BuildContext context) {
+    final label = widget.label;
+    final light = widget.light;
+    final tokens = widget.tokens;
+    final icon = widget.icon;
+    final iconColor = widget.iconColor;
     return Semantics(
       button: true,
       label: label,
@@ -237,40 +269,48 @@ class _FollowLikePopupState extends State<FollowLikePopup>
       curve: Curves.easeOutCubic,
       reverseCurve: Curves.easeInCubic,
     );
-    return AnimatedBuilder(
-      animation: curved,
-      builder: (context, _) {
-        final t = curved.value;
-        return Stack(
-          fit: StackFit.expand,
-          children: [
-            // Stage 1 — dark backdrop + halka blur, fade ke saath.
-            Opacity(
-              opacity: t,
-              child: BackdropFilter(
-                filter: ImageFilter.blur(sigmaX: 6, sigmaY: 6),
-                child: Container(color: Colors.black.withValues(alpha: 0.62)),
-              ),
-            ),
-            Center(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 22,
-                  vertical: 28,
+    // Back button bhi flip-out se band karega, achanak gayab nahi hoga
+    // (zip patch ka PopScope wala idea, band karne ki azaadi ke saath).
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _close();
+      },
+      child: AnimatedBuilder(
+        animation: curved,
+        builder: (context, _) {
+          final t = curved.value;
+          return Stack(
+            fit: StackFit.expand,
+            children: [
+              // Stage 1 — dark backdrop + halka blur, fade ke saath.
+              Opacity(
+                opacity: t,
+                child: BackdropFilter(
+                  filter: ImageFilter.blur(sigmaX: 6, sigmaY: 6),
+                  child: Container(color: Colors.black.withValues(alpha: 0.62)),
                 ),
-                child: AbsorbPointer(
-                  absorbing: _closing,
-                  child: PopupFlipAnimation(
-                    progress: t,
-                    reduceMotion: widget.reduceMotion,
-                    child: _card(context, variant, light, t),
+              ),
+              Center(
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 22,
+                    vertical: 28,
+                  ),
+                  child: AbsorbPointer(
+                    absorbing: _closing,
+                    child: PopupFlipAnimation(
+                      progress: t,
+                      reduceMotion: widget.reduceMotion,
+                      child: _card(context, variant, light, t),
+                    ),
                   ),
                 ),
               ),
-            ),
-          ],
-        );
-      },
+            ],
+          );
+        },
+      ),
     );
   }
 
@@ -478,14 +518,7 @@ class _FollowLikePopupState extends State<FollowLikePopup>
                 staggered(
                   3,
                   FilledButton(
-                    onPressed: () async {
-                      try {
-                        await launchUrl(
-                          Uri.parse(AppConfig.instagramUrl),
-                          mode: LaunchMode.externalApplication,
-                        );
-                      } catch (_) {}
-                    },
+                    onPressed: () => openSocialUrl(AppConfig.instagramUrl),
                     style: FilledButton.styleFrom(
                       backgroundColor: light
                           ? const Color(0xFF2F7BFF)

@@ -143,6 +143,14 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  test('Social link sirf https wala safe hai', () {
+    expect(isSafeSocialUrl('https://www.instagram.com/techkadak'), isTrue);
+    expect(isSafeSocialUrl('http://www.instagram.com/techkadak'), isFalse);
+    expect(isSafeSocialUrl('javascript:alert(1)'), isFalse);
+    expect(isSafeSocialUrl(''), isFalse);
+    expect(isSafeSocialUrl('https://'), isFalse);
+  });
+
   testWidgets('Har card animation style bina overflow chalta hai', (
     tester,
   ) async {
