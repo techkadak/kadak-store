@@ -98,6 +98,7 @@ class SettingsState {
     this.downloadStyle = KadakDownloadStyle.cube3d,
     this.navChoice = KadakNavChoice.themeDefault,
     this.headlineStyle = KadakHeadlineStyle.bold,
+    this.cardAnimationStyle = KadakCardAnimationStyle.stackSwipe,
   });
 
   final bool reduceMotion;
@@ -108,6 +109,7 @@ class SettingsState {
   final KadakDownloadStyle downloadStyle;
   final KadakNavChoice navChoice;
   final KadakHeadlineStyle headlineStyle;
+  final KadakCardAnimationStyle cardAnimationStyle;
 
   SettingsState copyWith({
     bool? reduceMotion,
@@ -118,6 +120,7 @@ class SettingsState {
     KadakDownloadStyle? downloadStyle,
     KadakNavChoice? navChoice,
     KadakHeadlineStyle? headlineStyle,
+    KadakCardAnimationStyle? cardAnimationStyle,
   }) => SettingsState(
     reduceMotion: reduceMotion ?? this.reduceMotion,
     animationIntensity: animationIntensity ?? this.animationIntensity,
@@ -127,6 +130,7 @@ class SettingsState {
     downloadStyle: downloadStyle ?? this.downloadStyle,
     navChoice: navChoice ?? this.navChoice,
     headlineStyle: headlineStyle ?? this.headlineStyle,
+    cardAnimationStyle: cardAnimationStyle ?? this.cardAnimationStyle,
   );
 }
 
@@ -147,6 +151,9 @@ class SettingsNotifier extends StateNotifier<SettingsState> {
       downloadStyle: KadakDownloadStyle.byId(prefs.downloadStyle),
       navChoice: KadakNavChoice.byId(prefs.navChoice),
       headlineStyle: KadakHeadlineStyle.byId(prefs.headlineStyle),
+      cardAnimationStyle: KadakCardAnimationStyle.byId(
+        prefs.cardAnimationStyle,
+      ),
     );
   }
 
@@ -161,6 +168,7 @@ class SettingsNotifier extends StateNotifier<SettingsState> {
     await prefs.setDownloadStyle(next.downloadStyle.name);
     await prefs.setNavChoice(next.navChoice.name);
     await prefs.setHeadlineStyle(next.headlineStyle.name);
+    await prefs.setCardAnimationStyle(next.cardAnimationStyle.name);
   }
 
   Future<void> reset() async {

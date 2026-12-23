@@ -6,6 +6,7 @@ import 'package:kadak_store/design_system/themes/theme_builder.dart';
 import 'package:kadak_store/design_system/tokens/kadak_tokens.dart';
 import 'package:kadak_store/features/settings/settings_screen.dart';
 import 'package:kadak_store/features/social/follow_like_popup.dart';
+import 'package:kadak_store/shared/widgets/cards/card_animation.dart';
 import 'package:kadak_store/shared/widgets/navigation/kadak_bottom_nav.dart';
 import 'package:kadak_store/shared/widgets/progress/download_animation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -137,5 +138,39 @@ void main() {
       isFalse,
     );
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Har card animation style bina overflow chalta hai', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    await tester.binding.setSurfaceSize(const Size(360, 800));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    for (final style in KadakCardAnimationStyle.values) {
+      await tester.pumpWidget(
+        ProviderScope(
+          child: MaterialApp(
+            home: Scaffold(
+              body: Center(
+                child: AnimatedKadakCard(
+                  tokens: KadakThemes.neonLime,
+                  styleOverride: style,
+                  index: 2,
+                  child: const SizedBox(
+                    width: 220,
+                    height: 110,
+                    child: Card(child: Center(child: Text('Kadak Card'))),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.text('Kadak Card'), findsOneWidget, reason: style.name);
+      expect(tester.takeException(), isNull, reason: style.name);
+    }
   });
 }

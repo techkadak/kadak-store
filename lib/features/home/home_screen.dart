@@ -9,6 +9,7 @@ import '../../design_system/tokens/kadak_tokens.dart';
 import '../../shared/models/catalog_app.dart';
 import '../../shared/providers/app_providers.dart';
 import '../../shared/widgets/app_icon.dart';
+import '../../shared/widgets/cards/card_animation.dart';
 import '../../shared/widgets/cards/kadak_cards.dart';
 import '../../shared/widgets/dialogs/kadak_dialogs.dart';
 import '../onboarding/onboarding_screens.dart';
@@ -147,9 +148,12 @@ class _HomeBody extends StatelessWidget {
           apps: todaysApps.take(6).toList(),
         ),
         const SizedBox(height: 16),
-        _HeroHighlight(
+        AnimatedKadakCard(
           tokens: tokens,
-          count: heroApps.length >= 10 ? 10 : heroApps.length,
+          child: _HeroHighlight(
+            tokens: tokens,
+            count: heroApps.length >= 10 ? 10 : heroApps.length,
+          ),
         ),
         const SizedBox(height: 16),
         _Tiles(tokens: tokens),
@@ -164,20 +168,10 @@ class _HomeBody extends StatelessWidget {
           onViewAll: () => context.push('/list/daily'),
         ),
         const SizedBox(height: 12),
-        SizedBox(
-          height: 196,
-          child: ListView.separated(
-            scrollDirection: Axis.horizontal,
-            itemCount: todaysApps.length,
-            separatorBuilder: (_, _) => const SizedBox(width: 12),
-            itemBuilder: (context, i) => _StoreAppCard(
-              app: todaysApps[i],
-              tokens: tokens,
-              crown: i == 0,
-              onTap: () => context.push('/app/${todaysApps[i].slug}'),
-              onDownload: () => onDownload(todaysApps[i]),
-            ),
-          ),
+        _TodaysAppsCarousel(
+          apps: todaysApps,
+          tokens: tokens,
+          onDownload: onDownload,
         ),
         const SizedBox(height: 22),
         KadakSectionHeader(
@@ -190,10 +184,18 @@ class _HomeBody extends StatelessWidget {
           onViewAll: () => context.go('/explore'),
         ),
         const SizedBox(height: 12),
-        _TrendingBanner(tokens: tokens),
+        AnimatedKadakCard(
+          tokens: tokens,
+          index: 1,
+          child: _TrendingBanner(tokens: tokens),
+        ),
         if (pick != null) ...[
           const SizedBox(height: 22),
-          _TodaysAppCard(app: pick, tokens: tokens),
+          AnimatedKadakCard(
+            tokens: tokens,
+            index: 2,
+            child: _TodaysAppCard(app: pick, tokens: tokens),
+          ),
         ],
         const SizedBox(height: 24),
         KadakSectionHeader(
@@ -863,42 +865,46 @@ class _Tiles extends StatelessWidget {
         for (var i = 0; i < tiles.length; i++) ...[
           if (i > 0) const SizedBox(width: 8),
           Expanded(
-            child: Material(
-              color: Colors.transparent,
-              child: InkWell(
-                onTap: tiles[i].$3,
-                borderRadius: tokens.cardBorderRadius,
-                child: Container(
-                  height: 82,
-                  padding: const EdgeInsets.symmetric(horizontal: 2),
-                  decoration: BoxDecoration(
-                    color: tokens.cardColor,
-                    borderRadius: tokens.cardBorderRadius,
-                    border: Border.all(
-                      color: tokens.accent.withValues(alpha: 0.45),
-                      width: 1.1,
+            child: AnimatedKadakCard(
+              tokens: tokens,
+              index: i,
+              child: Material(
+                color: Colors.transparent,
+                child: InkWell(
+                  onTap: tiles[i].$3,
+                  borderRadius: tokens.cardBorderRadius,
+                  child: Container(
+                    height: 82,
+                    padding: const EdgeInsets.symmetric(horizontal: 2),
+                    decoration: BoxDecoration(
+                      color: tokens.cardColor,
+                      borderRadius: tokens.cardBorderRadius,
+                      border: Border.all(
+                        color: tokens.accent.withValues(alpha: 0.45),
+                        width: 1.1,
+                      ),
+                      boxShadow: tokens.shadow(),
                     ),
-                    boxShadow: tokens.shadow(),
-                  ),
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(tiles[i].$1, size: 26, color: tokens.accent),
-                      const SizedBox(height: 7),
-                      FittedBox(
-                        fit: BoxFit.scaleDown,
-                        child: Text(
-                          tiles[i].$2,
-                          maxLines: 1,
-                          softWrap: false,
-                          style: TextStyle(
-                            fontSize: 11.5,
-                            fontWeight: FontWeight.w800,
-                            color: tokens.textPrimary,
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(tiles[i].$1, size: 26, color: tokens.accent),
+                        const SizedBox(height: 7),
+                        FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(
+                            tiles[i].$2,
+                            maxLines: 1,
+                            softWrap: false,
+                            style: TextStyle(
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w800,
+                              color: tokens.textPrimary,
+                            ),
                           ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
               ),
@@ -906,6 +912,86 @@ class _Tiles extends StatelessWidget {
           ),
         ],
       ],
+    );
+  }
+}
+
+/// Today's Apps — swipe card stack (reference videos jaisa):
+/// beech wala card seedha, side wale ghume-jhuke peeche dikhte hain.
+class _TodaysAppsCarousel extends StatefulWidget {
+  const _TodaysAppsCarousel({
+    required this.apps,
+    required this.tokens,
+    required this.onDownload,
+  });
+
+  final List<CatalogApp> apps;
+  final KadakTokens tokens;
+  final Future<void> Function(CatalogApp) onDownload;
+
+  @override
+  State<_TodaysAppsCarousel> createState() => _TodaysAppsCarouselState();
+}
+
+class _TodaysAppsCarouselState extends State<_TodaysAppsCarousel> {
+  final _controller = PageController(viewportFraction: 0.42);
+  double _page = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller.addListener(() {
+      if (!mounted || !_controller.hasClients) return;
+      final page = _controller.page ?? 0;
+      if ((page - _page).abs() > 0.001) setState(() => _page = page);
+    });
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
+    return SizedBox(
+      height: 208,
+      child: PageView.builder(
+        controller: _controller,
+        padEnds: false,
+        itemCount: widget.apps.length,
+        itemBuilder: (context, i) {
+          final app = widget.apps[i];
+          final delta = (i - _page).clamp(-2.0, 2.0);
+          final distance = delta.abs().clamp(0.0, 1.0);
+          final matrix = Matrix4.identity()
+            ..setEntry(3, 2, 0.0011)
+            ..translateByDouble(0, reduceMotion ? 0 : distance * 12, 0, 1)
+            ..rotateY(reduceMotion ? 0 : -delta * 0.38)
+            ..rotateZ(reduceMotion ? 0 : delta * 0.035)
+            ..scaleByDouble(1 - distance * 0.07, 1 - distance * 0.07, 1, 1);
+          return Padding(
+            padding: const EdgeInsets.only(right: 12, top: 4, bottom: 8),
+            child: Transform(
+              transform: matrix,
+              alignment: Alignment.center,
+              child: AnimatedKadakCard(
+                tokens: widget.tokens,
+                index: i,
+                child: _StoreAppCard(
+                  app: app,
+                  tokens: widget.tokens,
+                  crown: i == 0,
+                  onTap: () => context.push('/app/${app.slug}'),
+                  onDownload: () => widget.onDownload(app),
+                ),
+              ),
+            ),
+          );
+        },
+      ),
     );
   }
 }
@@ -932,7 +1018,7 @@ class _StoreAppCard extends StatelessWidget {
         onTap: onTap,
         borderRadius: tokens.cardBorderRadius,
         child: Container(
-          width: 142,
+          width: double.infinity,
           padding: const EdgeInsets.all(13),
           decoration: BoxDecoration(
             color: tokens.cardColor,

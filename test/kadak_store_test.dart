@@ -113,6 +113,16 @@ void main() {
     // Purani saved choice naye variant par map hoti hai.
     expect(KadakNavChoice.byId('glassDock'), KadakNavChoice.liquidGlass);
     expect(KadakHeadlineStyle.byId('marker'), KadakHeadlineStyle.marker);
+    // 10 animation reference videos = 10 card styles.
+    expect(KadakCardAnimationStyle.values.length, 10);
+    expect(
+      KadakCardAnimationStyle.byId('neonTrace'),
+      KadakCardAnimationStyle.neonTrace,
+    );
+    expect(
+      KadakCardAnimationStyle.byId('galat'),
+      KadakCardAnimationStyle.stackSwipe,
+    );
   });
 
   test('Platform — PC asal field se, APK wala Android', () {

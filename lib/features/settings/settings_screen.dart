@@ -9,6 +9,7 @@ import '../../design_system/themes/themed_background.dart';
 import '../../design_system/tokens/kadak_tokens.dart';
 import '../../design_system/typography/kadak_typography.dart';
 import '../../shared/providers/app_providers.dart';
+import '../../shared/widgets/cards/card_animation.dart';
 import '../../shared/widgets/cards/kadak_cards.dart';
 import '../../shared/widgets/dialogs/kadak_dialogs.dart';
 import '../../shared/widgets/navigation/kadak_bottom_nav.dart';
@@ -317,7 +318,7 @@ class SettingsScreen extends ConsumerWidget {
   }
 }
 
-/// 5-5 style selectors — downloading animation, nav bar, headline.
+/// Style selectors — downloading animation, nav bar, card animation, headline.
 /// Har option ka live preview, select par turant apply + persist.
 class _StyleSelectors extends ConsumerWidget {
   const _StyleSelectors();
@@ -445,6 +446,20 @@ class _StyleSelectors extends ConsumerWidget {
             style: text.bodySmall,
           ),
         ),
+        selector<KadakCardAnimationStyle>(
+          title: 'Card Animation (10 styles)',
+          options: KadakCardAnimationStyle.values,
+          selected: settings.cardAnimationStyle,
+          label: (o) => o.label,
+          preview: (o) => KadakCardAnimationPreview(
+            // Select karte hi usi preview ka animation replay hota hai.
+            key: ValueKey('${o.name}-${settings.cardAnimationStyle == o}'),
+            tokens: tokens,
+            style: o,
+          ),
+          onSelect: (o) => update(settings.copyWith(cardAnimationStyle: o)),
+        ),
+        Text(settings.cardAnimationStyle.description, style: text.bodySmall),
         selector<KadakHeadlineStyle>(
           title: 'Headline Style (5 styles)',
           options: KadakHeadlineStyle.values,

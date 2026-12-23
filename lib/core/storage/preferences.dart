@@ -22,6 +22,10 @@ class Preferences {
   String? get navChoice => _prefs.getString('navChoice');
   Future<void> setNavChoice(String v) => _prefs.setString('navChoice', v);
 
+  String? get cardAnimationStyle => _prefs.getString('cardAnimationStyle');
+  Future<void> setCardAnimationStyle(String v) =>
+      _prefs.setString('cardAnimationStyle', v);
+
   String? get headlineStyle => _prefs.getString('headlineStyle');
   Future<void> setHeadlineStyle(String v) =>
       _prefs.setString('headlineStyle', v);
@@ -140,6 +144,7 @@ class Preferences {
       'downloadStyle',
       'navChoice',
       'headlineStyle',
+      'cardAnimationStyle',
     ]) {
       await _prefs.remove(key);
     }

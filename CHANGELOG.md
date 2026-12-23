@@ -1,5 +1,13 @@
 # Changelog
 
+## 4.6.0 — Card Animation Styles
+
+- 🎴 10 card animation styles reference videos se — Stack Swipe, Wallet Fan, Scatter Grid, Diagonal Cascade, 3D Flip, Cube Rotate, Neon Trace, Orbit Sparkle, Morph Expand, 3D Tilt
+- 👆 Today's Apps swipe-stack carousel — card ghumta, jhukta aur peeche wale dikhte hain
+- ✨ Home hero, tiles, trending aur saare app cards par staggered animation; dabane par halka 3D tilt
+- ⚙️ Settings → Appearance mein Card Animation select, live preview, choice save rehti hai
+- ♿ Reduced motion on ho toh decorative animation band
+
 ## 4.5.0 — Reference Home, 6 Nav Styles, Follow Popup
 
 - 🏠 Reference home — Hi Rohit, search pill, New Apps ticker, Today's Highlight hero, 6 tiles, Today's New Apps cards, Trending banner

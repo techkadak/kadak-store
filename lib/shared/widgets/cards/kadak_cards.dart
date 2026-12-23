@@ -8,6 +8,7 @@ import '../app_icon.dart';
 import '../badges/kadak_badges.dart';
 import '../../providers/app_providers.dart';
 import '../buttons/kadak_buttons.dart';
+import 'card_animation.dart';
 
 /// Reference style compact app row — icon, naam, fayda, badges, download.
 class CompactAppCard extends StatelessWidget {
@@ -19,6 +20,7 @@ class CompactAppCard extends StatelessWidget {
     this.onDownload,
     this.isNew = false,
     this.rank,
+    this.animationIndex = -1,
   });
 
   final CatalogApp app;
@@ -27,86 +29,91 @@ class CompactAppCard extends StatelessWidget {
   final VoidCallback? onDownload;
   final bool isNew;
   final int? rank;
+  final int animationIndex;
 
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
-    return Card(
-      margin: EdgeInsets.zero,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: tokens.cardBorderRadius,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(
-            horizontal: KadakSpacing.lg,
-            vertical: KadakSpacing.md,
-          ),
-          child: Row(
-            children: [
-              AppIcon(app: app, tokens: tokens, size: 54),
-              const SizedBox(width: KadakSpacing.md),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Row(
-                      children: [
-                        if (rank != null) ...[
-                          RankingBadge(rank: rank!, tokens: tokens),
-                          const SizedBox(width: KadakSpacing.sm),
-                        ],
-                        Expanded(
-                          child: Text(
-                            app.name,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: text.titleMedium?.copyWith(
-                              fontWeight: FontWeight.w800,
+    return AnimatedKadakCard(
+      tokens: tokens,
+      index: animationIndex < 0 ? app.slug.hashCode.abs() % 6 : animationIndex,
+      child: Card(
+        margin: EdgeInsets.zero,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: tokens.cardBorderRadius,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: KadakSpacing.lg,
+              vertical: KadakSpacing.md,
+            ),
+            child: Row(
+              children: [
+                AppIcon(app: app, tokens: tokens, size: 54),
+                const SizedBox(width: KadakSpacing.md),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Row(
+                        children: [
+                          if (rank != null) ...[
+                            RankingBadge(rank: rank!, tokens: tokens),
+                            const SizedBox(width: KadakSpacing.sm),
+                          ],
+                          Expanded(
+                            child: Text(
+                              app.name,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: text.titleMedium?.copyWith(
+                                fontWeight: FontWeight.w800,
+                              ),
                             ),
                           ),
-                        ),
-                        if (isNew) NewTodayBadge(tokens: tokens),
-                      ],
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      app.tag.isEmpty ? app.description : app.tag,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: text.bodySmall,
-                    ),
-                    const SizedBox(height: KadakSpacing.sm),
-                    Wrap(
-                      spacing: KadakSpacing.sm,
-                      runSpacing: KadakSpacing.xs,
-                      children: [
-                        KadakBadge(label: app.category, tokens: tokens),
-                        KadakBadge(label: app.platformLabel, tokens: tokens),
-                        if (app.latestVersion != null)
+                          if (isNew) NewTodayBadge(tokens: tokens),
+                        ],
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        app.tag.isEmpty ? app.description : app.tag,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: text.bodySmall,
+                      ),
+                      const SizedBox(height: KadakSpacing.sm),
+                      Wrap(
+                        spacing: KadakSpacing.sm,
+                        runSpacing: KadakSpacing.xs,
+                        children: [
+                          KadakBadge(label: app.category, tokens: tokens),
+                          KadakBadge(label: app.platformLabel, tokens: tokens),
+                          if (app.latestVersion != null)
+                            KadakBadge(
+                              label: 'v${app.latestVersion}',
+                              tokens: tokens,
+                            ),
                           KadakBadge(
-                            label: 'v${app.latestVersion}',
+                            label: app.pcOnly
+                                ? 'Available on PC'
+                                : app.hasDirectApk
+                                ? 'Direct APK • ${formatBytes(app.apkSizeBytes)}'
+                                : 'Official page',
                             tokens: tokens,
                           ),
-                        KadakBadge(
-                          label: app.pcOnly
-                              ? 'Available on PC'
-                              : app.hasDirectApk
-                              ? 'Direct APK • ${formatBytes(app.apkSizeBytes)}'
-                              : 'Official page',
-                          tokens: tokens,
-                        ),
-                      ],
-                    ),
-                  ],
+                        ],
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-              const SizedBox(width: KadakSpacing.md),
-              DownloadIconButton(
-                tokens: tokens,
-                onPressed: onDownload ?? onTap,
-              ),
-            ],
+                const SizedBox(width: KadakSpacing.md),
+                DownloadIconButton(
+                  tokens: tokens,
+                  onPressed: onDownload ?? onTap,
+                ),
+              ],
+            ),
           ),
         ),
       ),

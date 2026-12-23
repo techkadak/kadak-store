@@ -235,6 +235,29 @@ enum KadakNavChoice {
   };
 }
 
+/// 10 card animation styles — Rohit ke animation reference videos se.
+enum KadakCardAnimationStyle {
+  stackSwipe('Stack Swipe', 'Card stack side se ghumta hua'),
+  walletFan('Wallet Fan', 'Cards pankhe ki tarah khulte hain'),
+  scatterGrid('Scatter Grid', 'Bikhre cards grid mein jamte hain'),
+  diagonalCascade('Diagonal Cascade', 'Tedhi 3D cascade entry'),
+  flip3d('3D Flip', 'Page ki tarah 3D flip'),
+  cubeRotate('Cube Rotate', 'Cube ghoom kar card banta hai'),
+  neonTrace('Neon Trace', 'Kinare par neon roshni daudti hai'),
+  orbitSparkle('Orbit Sparkle', 'Chamak card ke chaaron or'),
+  morphExpand('Morph Expand', 'Chhota icon phool kar card'),
+  tiltPress('3D Tilt', 'Dabane par 3D jhukav');
+
+  const KadakCardAnimationStyle(this.label, this.description);
+  final String label;
+  final String description;
+
+  static KadakCardAnimationStyle byId(String? id) => values.firstWhere(
+    (v) => v.name == id,
+    orElse: () => KadakCardAnimationStyle.stackSwipe,
+  );
+}
+
 /// 5 headline styles — section headings par lagte hain.
 enum KadakHeadlineStyle {
   bold('Bold', 'Mota saaf headline'),
