@@ -28,7 +28,7 @@ class AppIcon extends StatelessWidget {
       decoration: BoxDecoration(
         color: tokens.surfaceRaised,
         borderRadius: BorderRadius.circular(size * 0.28),
-        border: Border.all(color: tokens.border),
+        border: Border.all(color: tokens.border, width: tokens.borderWidth),
       ),
       child: Text(app.emoji, style: TextStyle(fontSize: size * 0.45)),
     );

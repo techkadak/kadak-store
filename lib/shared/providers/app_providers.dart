@@ -19,8 +19,9 @@ final catalogProvider = FutureProvider<Catalog>(
 );
 
 class ThemeNotifier extends StateNotifier<KadakTokens> {
-  ThemeNotifier(this._ref) : super(KadakThemes.neonDark) {
-    _restore();
+  ThemeNotifier(this._ref, {KadakTokens? initial})
+    : super(initial ?? KadakThemes.neonDark) {
+    if (initial == null) _restore();
   }
   final Ref _ref;
 
@@ -41,8 +42,8 @@ final themeProvider = StateNotifierProvider<ThemeNotifier, KadakTokens>(
 );
 
 class FontNotifier extends StateNotifier<String> {
-  FontNotifier(this._ref) : super('Sora') {
-    _restore();
+  FontNotifier(this._ref, {String? initial}) : super(initial ?? 'Sora') {
+    if (initial == null) _restore();
   }
   final Ref _ref;
 
@@ -94,6 +95,9 @@ class SettingsState {
     this.wifiOnlyDownloads = false,
     this.downloadNotifications = true,
     this.updateNotifications = true,
+    this.downloadStyle = KadakDownloadStyle.cube3d,
+    this.navChoice = KadakNavChoice.themeDefault,
+    this.headlineStyle = KadakHeadlineStyle.bold,
   });
 
   final bool reduceMotion;
@@ -101,6 +105,9 @@ class SettingsState {
   final bool wifiOnlyDownloads;
   final bool downloadNotifications;
   final bool updateNotifications;
+  final KadakDownloadStyle downloadStyle;
+  final KadakNavChoice navChoice;
+  final KadakHeadlineStyle headlineStyle;
 
   SettingsState copyWith({
     bool? reduceMotion,
@@ -108,12 +115,18 @@ class SettingsState {
     bool? wifiOnlyDownloads,
     bool? downloadNotifications,
     bool? updateNotifications,
+    KadakDownloadStyle? downloadStyle,
+    KadakNavChoice? navChoice,
+    KadakHeadlineStyle? headlineStyle,
   }) => SettingsState(
     reduceMotion: reduceMotion ?? this.reduceMotion,
     animationIntensity: animationIntensity ?? this.animationIntensity,
     wifiOnlyDownloads: wifiOnlyDownloads ?? this.wifiOnlyDownloads,
     downloadNotifications: downloadNotifications ?? this.downloadNotifications,
     updateNotifications: updateNotifications ?? this.updateNotifications,
+    downloadStyle: downloadStyle ?? this.downloadStyle,
+    navChoice: navChoice ?? this.navChoice,
+    headlineStyle: headlineStyle ?? this.headlineStyle,
   );
 }
 
@@ -131,6 +144,9 @@ class SettingsNotifier extends StateNotifier<SettingsState> {
       wifiOnlyDownloads: prefs.wifiOnlyDownloads,
       downloadNotifications: prefs.downloadNotifications,
       updateNotifications: prefs.updateNotifications,
+      downloadStyle: KadakDownloadStyle.byId(prefs.downloadStyle),
+      navChoice: KadakNavChoice.byId(prefs.navChoice),
+      headlineStyle: KadakHeadlineStyle.byId(prefs.headlineStyle),
     );
   }
 
@@ -142,6 +158,9 @@ class SettingsNotifier extends StateNotifier<SettingsState> {
     await prefs.setWifiOnlyDownloads(next.wifiOnlyDownloads);
     await prefs.setDownloadNotifications(next.downloadNotifications);
     await prefs.setUpdateNotifications(next.updateNotifications);
+    await prefs.setDownloadStyle(next.downloadStyle.name);
+    await prefs.setNavChoice(next.navChoice.name);
+    await prefs.setHeadlineStyle(next.headlineStyle.name);
   }
 
   Future<void> reset() async {

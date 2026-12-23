@@ -28,7 +28,7 @@ class AppCard extends StatelessWidget {
       margin: EdgeInsets.zero,
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(KadakSpacing.cardRadius),
+        borderRadius: tokens.cardBorderRadius,
         child: Padding(
           padding: const EdgeInsets.all(KadakSpacing.lg),
           child: Row(
@@ -101,7 +101,7 @@ class AppCard extends StatelessWidget {
     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
     decoration: BoxDecoration(
       color: bg,
-      borderRadius: BorderRadius.circular(999),
+      borderRadius: tokens.buttonBorderRadius,
     ),
     child: Text(
       label,

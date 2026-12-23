@@ -24,46 +24,61 @@ class PrimaryButton extends StatelessWidget {
     return Semantics(
       button: true,
       label: label,
-      child: FilledButton(
-        onPressed: loading ? null : onPressed,
-        style: FilledButton.styleFrom(
-          backgroundColor: tokens.accent,
-          foregroundColor: tokens.onAccent,
-          minimumSize: const Size.fromHeight(KadakSpacing.buttonHeight),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(999),
-          ),
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          gradient: tokens.gradientButton
+              ? LinearGradient(colors: tokens.accentGradient)
+              : null,
+          borderRadius: tokens.buttonBorderRadius,
+          boxShadow: tokens.shadow(),
         ),
-        child: loading
-            ? SizedBox(
-                width: 20,
-                height: 20,
-                child: CircularProgressIndicator(
-                  strokeWidth: 2.4,
-                  color: tokens.onAccent,
-                ),
-              )
-            : Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  if (icon != null) ...[
-                    Icon(icon, size: 19),
-                    const SizedBox(width: KadakSpacing.sm),
-                  ],
-                  Flexible(
-                    child: Text(
-                      label,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w800,
+        child: FilledButton(
+          onPressed: loading ? null : onPressed,
+          style: FilledButton.styleFrom(
+            backgroundColor: tokens.gradientButton
+                ? Colors.transparent
+                : tokens.accent,
+            shadowColor: Colors.transparent,
+            foregroundColor: tokens.onAccent,
+            minimumSize: const Size.fromHeight(KadakSpacing.buttonHeight),
+            shape: RoundedRectangleBorder(
+              borderRadius: tokens.buttonBorderRadius,
+              side: tokens.hardShadow
+                  ? BorderSide(color: tokens.border, width: tokens.borderWidth)
+                  : BorderSide.none,
+            ),
+          ),
+          child: loading
+              ? SizedBox(
+                  width: 20,
+                  height: 20,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2.4,
+                    color: tokens.onAccent,
+                  ),
+                )
+              : Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (icon != null) ...[
+                      Icon(icon, size: 19),
+                      const SizedBox(width: KadakSpacing.sm),
+                    ],
+                    Flexible(
+                      child: Text(
+                        label,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w800,
+                        ),
                       ),
                     ),
-                  ),
-                ],
-              ),
+                  ],
+                ),
+        ),
       ),
     );
   }
@@ -89,9 +104,9 @@ class SecondaryButton extends StatelessWidget {
       onPressed: onPressed,
       style: OutlinedButton.styleFrom(
         foregroundColor: tokens.textPrimary,
-        side: BorderSide(color: tokens.border),
+        side: BorderSide(color: tokens.border, width: tokens.borderWidth),
         minimumSize: const Size.fromHeight(KadakSpacing.buttonHeight),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
+        shape: RoundedRectangleBorder(borderRadius: tokens.buttonBorderRadius),
       ),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.center,
@@ -137,16 +152,19 @@ class DownloadIconButton extends StatelessWidget {
       label: tooltip,
       child: Material(
         color: tokens.accent.withValues(alpha: 0.16),
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(tokens.cardRadius * 0.7),
         child: InkWell(
           onTap: onPressed,
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(tokens.cardRadius * 0.7),
           child: Container(
             width: 46,
             height: 46,
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: tokens.accent.withValues(alpha: 0.55)),
+              borderRadius: BorderRadius.circular(tokens.cardRadius * 0.7),
+              border: Border.all(
+                color: tokens.accent.withValues(alpha: 0.55),
+                width: tokens.borderWidth,
+              ),
             ),
             child: Icon(icon, color: tokens.accent, size: 22),
           ),

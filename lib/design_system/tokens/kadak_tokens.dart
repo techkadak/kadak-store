@@ -1,7 +1,57 @@
 import 'package:flutter/material.dart';
 
-/// Ek theme ke saare rang — widgets sirf yahi tokens use karte hain,
-/// apne hardcoded rang nahi.
+/// Background par theme ki pehchan — scanline, paper, grid, glow wagera.
+/// Sab static painter se banta hai, animation/blur ka kharcha nahi.
+enum KadakBackgroundEffect {
+  none,
+  crtScanlines,
+  glassGlow,
+  liquidAurora,
+  cinematic,
+  pixelGrid,
+  paper,
+  rainbow,
+  minimal,
+  hudGrid,
+  dynamicBlobs,
+  dotted,
+  sparkle,
+  doodle,
+  folderTabs,
+}
+
+/// Bottom navigation ki shakal har theme mein alag.
+enum KadakNavStyle {
+  pill,
+  arcade,
+  glass,
+  liquid,
+  cinematic,
+  pixel,
+  sketch,
+  rainbow,
+  minimal,
+  hud,
+  material,
+}
+
+/// Card/button/dialog ki shape language.
+enum KadakShapeStyle {
+  rounded,
+  arcade,
+  glass,
+  liquid,
+  cinematic,
+  pixel,
+  sketch,
+  editorial,
+  hud,
+  material,
+}
+
+/// Ek theme ki poori UI identity — sirf rang nahi: typography feel,
+/// shape, nav, background effect, shadow aur animation curve bhi.
+/// Widgets sirf yahi tokens use karte hain, hardcoded style nahi.
 class KadakTokens {
   const KadakTokens({
     required this.id,
@@ -21,10 +71,35 @@ class KadakTokens {
     required this.success,
     required this.warning,
     required this.error,
+    this.description = '',
+    this.completeUi = false,
+    this.backgroundEffect = KadakBackgroundEffect.none,
+    this.navStyle = KadakNavStyle.pill,
+    this.shapeStyle = KadakShapeStyle.rounded,
+    this.cardRadius = KadakSpacing.cardRadius,
+    this.buttonRadius = 999,
+    this.navRadius = 28,
+    this.borderWidth = 1,
+    this.surfaceAlpha = 1,
+    this.glowAlpha = 0.14,
+    this.hardShadow = false,
+    this.gradientButton = false,
+    this.headingFontFamily,
+    this.bodyFontFamily,
+    this.headingLetterSpacing = 0,
+    this.headingWeight = FontWeight.w800,
+    this.heroHeight = 238,
+    this.animationDuration = const Duration(milliseconds: 250),
+    this.animationCurve = Curves.easeOutCubic,
+    this.gradientColors = const [],
   });
 
   final String id;
   final String name;
+  final String description;
+
+  /// True = 10 complete-UI themes (poori identity badalti hai).
+  final bool completeUi;
   final Brightness brightness;
   final Color background;
   final Color backgroundElevated;
@@ -40,6 +115,62 @@ class KadakTokens {
   final Color success;
   final Color warning;
   final Color error;
+
+  final KadakBackgroundEffect backgroundEffect;
+  final KadakNavStyle navStyle;
+  final KadakShapeStyle shapeStyle;
+  final double cardRadius;
+  final double buttonRadius;
+  final double navRadius;
+  final double borderWidth;
+
+  /// Glass themes mein surface translucent hota hai.
+  final double surfaceAlpha;
+  final double glowAlpha;
+
+  /// Pixel/sketch/arcade mein offset hard shadow, blur wala nahi.
+  final bool hardShadow;
+  final bool gradientButton;
+
+  /// Theme ki apni typography — null ho toh user ki font choice chalti hai.
+  final String? headingFontFamily;
+  final String? bodyFontFamily;
+  final double headingLetterSpacing;
+  final FontWeight headingWeight;
+  final double heroHeight;
+  final Duration animationDuration;
+  final Curve animationCurve;
+  final List<Color> gradientColors;
+
+  bool get isLight => brightness == Brightness.light;
+  String get brightnessLabel => isLight ? 'Light' : 'Dark';
+
+  Color get cardColor => surface.withValues(alpha: surfaceAlpha);
+  Color get raisedColor => surfaceRaised.withValues(alpha: surfaceAlpha);
+
+  List<Color> get accentGradient =>
+      gradientColors.isNotEmpty ? gradientColors : [accent, accentSecondary];
+
+  BorderRadius get cardBorderRadius => BorderRadius.circular(cardRadius);
+  BorderRadius get buttonBorderRadius => BorderRadius.circular(buttonRadius);
+
+  /// Theme hisaab ki parchaai — hard offset ya soft glow.
+  List<BoxShadow> shadow({bool strong = false}) {
+    if (hardShadow) {
+      return [
+        BoxShadow(
+          color: border,
+          offset: Offset(strong ? 5 : 3, strong ? 5 : 3),
+        ),
+      ];
+    }
+    return [
+      BoxShadow(
+        color: accent.withValues(alpha: strong ? glowAlpha * 2 : glowAlpha),
+        blurRadius: strong ? 24 : 16,
+      ),
+    ];
+  }
 }
 
 /// Spacing / radius / size — 4-point system, har screen par ek jaisa.
@@ -56,4 +187,59 @@ abstract final class KadakSpacing {
   static const buttonHeight = 52.0;
   static const searchHeight = 54.0;
   static const minTouchTarget = 48.0;
+}
+
+/// 5 downloading animation styles — 3D feel, asal progress ke saath.
+enum KadakDownloadStyle {
+  cube3d('3D Cube', 'Ghoomta hua 3D cube, progress se bharta hai'),
+  orbitRing('Orbit Ring', 'Gole ke chaaron or ghoomta grah'),
+  liquidWave('Liquid Wave', 'Sheeshe ke gole mein leher bharti hai'),
+  rocket('Rocket', 'Progress ke saath rocket upar udta hai'),
+  blockStack('Block Stack', 'Blocks ek-ek karke judte hain');
+
+  const KadakDownloadStyle(this.label, this.description);
+  final String label;
+  final String description;
+
+  static KadakDownloadStyle byId(String? id) => values.firstWhere(
+    (v) => v.name == id,
+    orElse: () => KadakDownloadStyle.cube3d,
+  );
+}
+
+/// 5 navigation bar styles — theme default ke alawa.
+enum KadakNavChoice {
+  themeDefault('Theme Default', 'Jo theme chuna, waisa nav'),
+  floatingPill('Floating Pill', 'Tairta hua gol pill bar'),
+  fullBar('Full Bar', 'Kinare se kinare seedha bar'),
+  glassDock('Glass Dock', 'Blur wala sheeshe ka dock'),
+  brutalBlock('Brutal Block', 'Kaala border, hard shadow block'),
+  centerCircle('Center Circle', 'Beech mein bada gol button');
+
+  const KadakNavChoice(this.label, this.description);
+  final String label;
+  final String description;
+
+  static KadakNavChoice byId(String? id) => values.firstWhere(
+    (v) => v.name == id,
+    orElse: () => KadakNavChoice.themeDefault,
+  );
+}
+
+/// 5 headline styles — section headings par lagte hain.
+enum KadakHeadlineStyle {
+  bold('Bold', 'Mota saaf headline'),
+  serif('Serif', 'Kitab wala serif headline'),
+  neonGlow('Neon Glow', 'Chamakta hua neon headline'),
+  outline('Outline', 'Khokhla outline headline'),
+  marker('Marker', 'Peeche marker highlight');
+
+  const KadakHeadlineStyle(this.label, this.description);
+  final String label;
+  final String description;
+
+  static KadakHeadlineStyle byId(String? id) => values.firstWhere(
+    (v) => v.name == id,
+    orElse: () => KadakHeadlineStyle.bold,
+  );
 }

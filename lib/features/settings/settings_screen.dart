@@ -5,10 +5,14 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../app/configuration/app_config.dart';
 import '../../design_system/themes/kadak_themes.dart';
+import '../../design_system/themes/themed_background.dart';
+import '../../design_system/tokens/kadak_tokens.dart';
 import '../../design_system/typography/kadak_typography.dart';
 import '../../shared/providers/app_providers.dart';
 import '../../shared/widgets/cards/kadak_cards.dart';
 import '../../shared/widgets/dialogs/kadak_dialogs.dart';
+import '../../shared/widgets/navigation/kadak_bottom_nav.dart';
+import '../../shared/widgets/progress/download_animation.dart';
 import '../../shared/widgets/settings/settings_tiles.dart';
 import '../downloads/update_service.dart';
 
@@ -113,7 +117,8 @@ class SettingsScreen extends ConsumerWidget {
             SettingsSection(title: 'Appearance', tokens: tokens),
             SettingsNavTile(
               title: 'Themes',
-              subtitle: 'Abhi: ${tokens.name} • 9 themes',
+              subtitle:
+                  'Abhi: ${tokens.name} • ${KadakThemes.all.length} themes',
               icon: Icons.palette_outlined,
               tokens: tokens,
               onTap: () => context.push('/themes'),
@@ -140,6 +145,7 @@ class SettingsScreen extends ConsumerWidget {
                   ),
               ],
             ),
+            const _StyleSelectors(),
             SettingsSection(title: 'Motion', tokens: tokens),
             SettingsSwitchTile(
               title: 'Reduce Motion',
@@ -311,7 +317,194 @@ class SettingsScreen extends ConsumerWidget {
   }
 }
 
-/// Themes gallery — preview card, tap par turant apply + persist.
+/// 5-5 style selectors — downloading animation, nav bar, headline.
+/// Har option ka live preview, select par turant apply + persist.
+class _StyleSelectors extends ConsumerWidget {
+  const _StyleSelectors();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final tokens = ref.watch(themeProvider);
+    final settings = ref.watch(settingsProvider);
+    void update(SettingsState next) =>
+        ref.read(settingsProvider.notifier).update(next);
+    final text = Theme.of(context).textTheme;
+
+    Widget selector<T>({
+      required String title,
+      required List<T> options,
+      required T selected,
+      required String Function(T) label,
+      required Widget Function(T) preview,
+      required void Function(T) onSelect,
+    }) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const SizedBox(height: 18),
+          Text(title, style: text.titleMedium),
+          const SizedBox(height: 8),
+          SizedBox(
+            height: 118,
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              itemCount: options.length,
+              separatorBuilder: (_, _) => const SizedBox(width: 10),
+              itemBuilder: (context, i) {
+                final option = options[i];
+                final isSelected = option == selected;
+                return Material(
+                  color: Colors.transparent,
+                  child: InkWell(
+                    onTap: () => onSelect(option),
+                    borderRadius: tokens.cardBorderRadius,
+                    child: Container(
+                      width: 132,
+                      padding: const EdgeInsets.all(10),
+                      decoration: BoxDecoration(
+                        color: tokens.cardColor,
+                        borderRadius: tokens.cardBorderRadius,
+                        border: Border.all(
+                          color: isSelected ? tokens.accent : tokens.border,
+                          width: isSelected ? 2.2 : tokens.borderWidth,
+                        ),
+                        boxShadow: isSelected ? tokens.shadow() : null,
+                      ),
+                      child: Column(
+                        children: [
+                          Expanded(child: Center(child: preview(option))),
+                          const SizedBox(height: 6),
+                          Text(
+                            label(option),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w800,
+                              color: isSelected
+                                  ? tokens.accent
+                                  : tokens.textPrimary,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
+        ],
+      );
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        selector<KadakDownloadStyle>(
+          title: 'Downloading Animation (5 styles)',
+          options: KadakDownloadStyle.values,
+          selected: settings.downloadStyle,
+          label: (o) => o.label,
+          preview: (o) => KadakDownloadAnimation(
+            tokens: tokens,
+            style: o,
+            fraction: 0.65,
+            size: 58,
+          ),
+          onSelect: (o) => update(settings.copyWith(downloadStyle: o)),
+        ),
+        selector<KadakNavChoice>(
+          title: 'Navigation Bar (5 styles)',
+          options: KadakNavChoice.values,
+          selected: settings.navChoice,
+          label: (o) => o.label,
+          preview: (o) => IgnorePointer(
+            child: Transform.scale(
+              scale: 0.42,
+              child: SizedBox(
+                width: 300,
+                child: KadakBottomNav(
+                  tokens: tokens,
+                  choice: o,
+                  selectedIndex: 0,
+                  onSelected: (_) {},
+                ),
+              ),
+            ),
+          ),
+          onSelect: (o) => update(settings.copyWith(navChoice: o)),
+        ),
+        selector<KadakHeadlineStyle>(
+          title: 'Headline Style (5 styles)',
+          options: KadakHeadlineStyle.values,
+          selected: settings.headlineStyle,
+          label: (o) => o.label,
+          preview: (o) => _HeadlinePreview(tokens: tokens, style: o),
+          onSelect: (o) => update(settings.copyWith(headlineStyle: o)),
+        ),
+        const SizedBox(height: 4),
+        Text(
+          'Preview mein download 65% dikhaya hai, asal download mein '
+          'asal progress chalega.',
+          style: text.bodySmall,
+        ),
+      ],
+    );
+  }
+}
+
+class _HeadlinePreview extends StatelessWidget {
+  const _HeadlinePreview({required this.tokens, required this.style});
+  final KadakTokens tokens;
+  final KadakHeadlineStyle style;
+
+  @override
+  Widget build(BuildContext context) {
+    final base = TextStyle(
+      fontSize: 19,
+      color: tokens.textPrimary,
+      fontWeight: FontWeight.w900,
+    );
+    final styled = switch (style) {
+      KadakHeadlineStyle.bold => base,
+      KadakHeadlineStyle.serif => base.copyWith(
+        fontFamily: 'serif',
+        fontWeight: FontWeight.w700,
+      ),
+      KadakHeadlineStyle.neonGlow => base.copyWith(
+        color: tokens.accent,
+        shadows: [
+          Shadow(color: tokens.accent.withValues(alpha: 0.8), blurRadius: 12),
+        ],
+      ),
+      KadakHeadlineStyle.outline => TextStyle(
+        fontSize: 19,
+        fontWeight: FontWeight.w900,
+        foreground: Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1.2
+          ..color = tokens.textPrimary,
+      ),
+      KadakHeadlineStyle.marker => base.copyWith(
+        color: tokens.isLight ? tokens.textPrimary : tokens.onAccent,
+      ),
+    };
+    final text = Text('Daily Apps', style: styled);
+    if (style != KadakHeadlineStyle.marker) return text;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      decoration: BoxDecoration(
+        color: tokens.accent,
+        borderRadius: BorderRadius.circular(6),
+      ),
+      child: text,
+    );
+  }
+}
+
+/// Themes gallery — upar carousel, neeche grid. Tap par bada live
+/// preview, Apply dabane par poora app usi style mein badal jata hai.
 class ThemesScreen extends ConsumerWidget {
   const ThemesScreen({super.key});
 
@@ -320,123 +513,476 @@ class ThemesScreen extends ConsumerWidget {
     final tokens = ref.watch(themeProvider);
     return Scaffold(
       appBar: AppBar(title: const Text('Themes')),
-      body: GridView.builder(
+      body: ListView(
         padding: const EdgeInsets.fromLTRB(18, 10, 18, 28),
-        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-          crossAxisCount: 2,
-          crossAxisSpacing: 14,
-          mainAxisSpacing: 14,
-          childAspectRatio: 0.82,
-        ),
-        itemCount: KadakThemes.all.length,
-        itemBuilder: (context, i) {
-          final theme = KadakThemes.all[i];
-          final selected = theme.id == tokens.id;
-          return Material(
-            color: Colors.transparent,
-            child: InkWell(
-              onTap: () => ref.read(themeProvider.notifier).select(theme),
-              borderRadius: BorderRadius.circular(20),
-              child: Container(
-                decoration: BoxDecoration(
-                  color: theme.background,
-                  borderRadius: BorderRadius.circular(20),
-                  border: Border.all(
-                    color: selected ? theme.accent : theme.border,
-                    width: selected ? 2 : 1,
+        children: [
+          Text(
+            'Complete UI Themes',
+            style: Theme.of(context).textTheme.titleLarge,
+          ),
+          const SizedBox(height: 4),
+          Text(
+            'Har theme poora app badal deta hai — sirf rang nahi.',
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
+          const SizedBox(height: 14),
+          SizedBox(
+            height: 240,
+            child: PageView.builder(
+              controller: PageController(viewportFraction: 0.72),
+              itemCount: KadakThemes.completeUiThemes.length,
+              itemBuilder: (context, i) {
+                final theme = KadakThemes.completeUiThemes[i];
+                return Padding(
+                  padding: const EdgeInsets.only(right: 12),
+                  child: _ThemeCard(
+                    theme: theme,
+                    selected: theme.id == tokens.id,
+                    large: true,
                   ),
-                  boxShadow: selected
-                      ? [
-                          BoxShadow(
-                            color: theme.accent.withValues(alpha: 0.35),
-                            blurRadius: 18,
-                          ),
-                        ]
-                      : null,
-                ),
-                padding: const EdgeInsets.all(14),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(14),
-                      child: Stack(
-                        children: [
-                          Image.asset(
-                            KadakAssets.themeBackground(i + 1),
-                            height: 74,
-                            width: double.infinity,
-                            fit: BoxFit.cover,
-                            errorBuilder: (_, _, _) => Container(
-                              height: 74,
-                              decoration: BoxDecoration(
-                                gradient: LinearGradient(
-                                  colors: [theme.accent, theme.accentSecondary],
-                                ),
-                              ),
-                            ),
-                          ),
-                          Positioned.fill(
-                            child: DecoratedBox(
-                              decoration: BoxDecoration(
-                                gradient: LinearGradient(
-                                  begin: Alignment.topCenter,
-                                  end: Alignment.bottomCenter,
-                                  colors: [
-                                    Colors.transparent,
-                                    theme.accent.withValues(alpha: 0.45),
-                                  ],
-                                ),
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
+                );
+              },
+            ),
+          ),
+          const SizedBox(height: 22),
+          Text('Classic Themes', style: Theme.of(context).textTheme.titleLarge),
+          const SizedBox(height: 12),
+          GridView.builder(
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: 2,
+              crossAxisSpacing: 14,
+              mainAxisSpacing: 14,
+              childAspectRatio: 0.78,
+            ),
+            itemCount: KadakThemes.classicThemes.length,
+            itemBuilder: (context, i) {
+              final theme = KadakThemes.classicThemes[i];
+              return _ThemeCard(theme: theme, selected: theme.id == tokens.id);
+            },
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ThemeCard extends StatelessWidget {
+  const _ThemeCard({
+    required this.theme,
+    required this.selected,
+    this.large = false,
+  });
+
+  final KadakTokens theme;
+  final bool selected;
+  final bool large;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: () => Navigator.of(context).push(
+          MaterialPageRoute<void>(
+            builder: (_) => _ThemePreviewScreen(theme: theme),
+          ),
+        ),
+        borderRadius: theme.cardBorderRadius,
+        child: Container(
+          decoration: BoxDecoration(
+            borderRadius: theme.cardBorderRadius,
+            border: Border.all(
+              color: selected ? theme.accent : theme.border,
+              width: selected ? 2.4 : theme.borderWidth,
+            ),
+            boxShadow: selected ? theme.shadow(strong: true) : theme.shadow(),
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: ThemedBackground(
+            tokens: theme,
+            child: Padding(
+              padding: const EdgeInsets.all(12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(child: _MiniHomePreview(theme: theme)),
+                  const SizedBox(height: 10),
+                  Text(
+                    theme.name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontFamily: theme.headingFontFamily,
+                      color: theme.textPrimary,
+                      fontWeight: theme.headingWeight,
+                      fontSize: large ? 17 : 15,
                     ),
-                    const SizedBox(height: 12),
-                    Container(
-                      height: 34,
-                      decoration: BoxDecoration(
-                        color: theme.surface,
-                        borderRadius: BorderRadius.circular(10),
-                        border: Border.all(color: theme.border),
-                      ),
-                      padding: const EdgeInsets.symmetric(horizontal: 10),
-                      alignment: Alignment.centerLeft,
-                      child: Text(
-                        'Aa  Kadak',
-                        style: TextStyle(
-                          color: theme.textPrimary,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ),
-                    const Spacer(),
+                  ),
+                  if (theme.description.isNotEmpty)
                     Text(
-                      theme.name,
+                      theme.description,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
-                        color: theme.textPrimary,
-                        fontWeight: FontWeight.w800,
-                        fontSize: 15,
+                        color: theme.textSecondary,
+                        fontSize: 11.5,
                       ),
                     ),
-                    const SizedBox(height: 4),
-                    Text(
-                      selected ? '● Selected' : 'Tap karke lagao',
-                      style: TextStyle(
-                        color: selected ? theme.accent : theme.textMuted,
-                        fontSize: 12,
-                        fontWeight: FontWeight.w700,
+                  const SizedBox(height: 6),
+                  Row(
+                    children: [
+                      _MiniChip(theme: theme, label: theme.brightnessLabel),
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerRight,
+                          child: Text(
+                            selected ? '● Applied' : 'Preview →',
+                            maxLines: 1,
+                            style: TextStyle(
+                              color: selected ? theme.accent : theme.textMuted,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _MiniChip extends StatelessWidget {
+  const _MiniChip({required this.theme, required this.label});
+  final KadakTokens theme;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      decoration: BoxDecoration(
+        color: theme.raisedColor,
+        borderRadius: theme.buttonBorderRadius,
+        border: Border.all(color: theme.border, width: theme.borderWidth),
+      ),
+      child: Text(
+        label,
+        style: TextStyle(
+          color: theme.textSecondary,
+          fontSize: 10.5,
+          fontWeight: FontWeight.w700,
+        ),
+      ),
+    );
+  }
+}
+
+/// Theme ki miniature home UI — header, hero, tiles, card, nav.
+class _MiniHomePreview extends StatelessWidget {
+  const _MiniHomePreview({required this.theme});
+  final KadakTokens theme;
+
+  @override
+  Widget build(BuildContext context) {
+    return FittedBox(
+      fit: BoxFit.contain,
+      alignment: Alignment.topCenter,
+      child: SizedBox(width: 230, height: 220, child: _content()),
+    );
+  }
+
+  Widget _content() {
+    Widget bar(double w, double h, Color c) => Container(
+      width: w,
+      height: h,
+      decoration: BoxDecoration(
+        color: c,
+        borderRadius: BorderRadius.circular(h / 2),
+      ),
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Container(
+              width: 22,
+              height: 22,
+              decoration: BoxDecoration(
+                color: theme.accent,
+                borderRadius: BorderRadius.circular(theme.cardRadius * 0.4),
+                border: Border.all(
+                  color: theme.border,
+                  width: theme.borderWidth,
+                ),
+              ),
+              child: Icon(Icons.apps, size: 13, color: theme.onAccent),
+            ),
+            const SizedBox(width: 7),
+            bar(64, 9, theme.textPrimary),
+            const Spacer(),
+            Icon(Icons.search, size: 15, color: theme.textSecondary),
+          ],
+        ),
+        const SizedBox(height: 9),
+        Container(
+          height: 52,
+          decoration: BoxDecoration(
+            gradient: LinearGradient(colors: theme.accentGradient),
+            borderRadius: theme.cardBorderRadius,
+            border: Border.all(color: theme.border, width: theme.borderWidth),
+            boxShadow: theme.shadow(),
+          ),
+          padding: const EdgeInsets.all(9),
+          alignment: Alignment.bottomLeft,
+          child: Text(
+            'Daily Best Apps',
+            style: TextStyle(
+              fontFamily: theme.headingFontFamily,
+              color: theme.onAccent,
+              fontWeight: theme.headingWeight,
+              fontSize: 12,
+            ),
+          ),
+        ),
+        const SizedBox(height: 8),
+        Row(
+          children: [
+            for (var i = 0; i < 4; i++) ...[
+              if (i > 0) const SizedBox(width: 6),
+              Expanded(
+                child: Container(
+                  height: 30,
+                  decoration: BoxDecoration(
+                    color: theme.cardColor,
+                    borderRadius: theme.cardBorderRadius,
+                    border: Border.all(
+                      color: theme.border,
+                      width: theme.borderWidth,
+                    ),
+                    boxShadow: theme.hardShadow ? theme.shadow() : null,
+                  ),
+                  child: Icon(
+                    [
+                      Icons.grid_view,
+                      Icons.sports_esports,
+                      Icons.system_update,
+                      Icons.layers,
+                    ][i],
+                    size: 15,
+                    color: i == 0 ? theme.accent : theme.textPrimary,
+                  ),
+                ),
+              ),
+            ],
+          ],
+        ),
+        const SizedBox(height: 8),
+        Container(
+          padding: const EdgeInsets.all(8),
+          decoration: BoxDecoration(
+            color: theme.cardColor,
+            borderRadius: theme.cardBorderRadius,
+            border: Border.all(color: theme.border, width: theme.borderWidth),
+            boxShadow: theme.hardShadow ? theme.shadow() : null,
+          ),
+          child: Row(
+            children: [
+              Container(
+                width: 24,
+                height: 24,
+                decoration: BoxDecoration(
+                  color: theme.raisedColor,
+                  borderRadius: BorderRadius.circular(theme.cardRadius * 0.4),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    bar(70, 8, theme.textPrimary),
+                    const SizedBox(height: 5),
+                    bar(46, 6, theme.textMuted),
+                  ],
+                ),
+              ),
+              Container(
+                width: 26,
+                height: 26,
+                decoration: BoxDecoration(
+                  color: theme.accent,
+                  borderRadius: theme.buttonBorderRadius,
+                ),
+                child: Icon(Icons.download, size: 14, color: theme.onAccent),
+              ),
+            ],
+          ),
+        ),
+        const Spacer(),
+        Container(
+          height: 30,
+          decoration: BoxDecoration(
+            color: theme.backgroundElevated.withValues(alpha: 0.95),
+            borderRadius: BorderRadius.circular(theme.navRadius),
+            border: Border.all(color: theme.border, width: theme.borderWidth),
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceAround,
+            children: [
+              for (var i = 0; i < 5; i++)
+                Icon(
+                  [
+                    Icons.home,
+                    Icons.explore,
+                    Icons.grid_view,
+                    Icons.download,
+                    Icons.settings,
+                  ][i],
+                  size: 15,
+                  color: i == 0 ? theme.accent : theme.textSecondary,
+                ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Bada live preview — Apply dabane par theme lagta hai.
+class _ThemePreviewScreen extends ConsumerWidget {
+  const _ThemePreviewScreen({required this.theme});
+  final KadakTokens theme;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final current = ref.watch(themeProvider);
+    final applied = current.id == theme.id;
+    return Scaffold(
+      appBar: AppBar(title: Text(theme.name)),
+      body: ThemedBackground(
+        tokens: theme,
+        child: SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  theme.name,
+                  style: TextStyle(
+                    fontFamily: theme.headingFontFamily,
+                    fontSize: 28,
+                    fontWeight: theme.headingWeight,
+                    letterSpacing: theme.headingLetterSpacing,
+                    color: theme.textPrimary,
+                  ),
+                ),
+                if (theme.description.isNotEmpty)
+                  Text(
+                    theme.description,
+                    style: TextStyle(color: theme.textSecondary),
+                  ),
+                const SizedBox(height: 8),
+                Row(
+                  children: [
+                    _MiniChip(theme: theme, label: theme.brightnessLabel),
+                    const SizedBox(width: 8),
+                    if (applied)
+                      _MiniChip(theme: theme, label: '● Currently Applied'),
+                  ],
+                ),
+                const SizedBox(height: 18),
+                Expanded(
+                  child: Container(
+                    padding: const EdgeInsets.all(16),
+                    decoration: BoxDecoration(
+                      borderRadius: theme.cardBorderRadius,
+                      border: Border.all(
+                        color: theme.border,
+                        width: theme.borderWidth,
+                      ),
+                      boxShadow: theme.shadow(strong: true),
+                    ),
+                    clipBehavior: Clip.antiAlias,
+                    child: ThemedBackground(
+                      tokens: theme,
+                      child: Padding(
+                        padding: const EdgeInsets.all(14),
+                        child: _MiniHomePreview(theme: theme),
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 18),
+                Row(
+                  children: [
+                    Expanded(
+                      child: OutlinedButton(
+                        onPressed: () => Navigator.of(context).pop(),
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: theme.textPrimary,
+                          side: BorderSide(
+                            color: theme.border,
+                            width: theme.borderWidth,
+                          ),
+                          minimumSize: const Size.fromHeight(52),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: theme.buttonBorderRadius,
+                          ),
+                        ),
+                        child: const Text('Back'),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      flex: 2,
+                      child: FilledButton(
+                        onPressed: applied
+                            ? null
+                            : () async {
+                                await ref
+                                    .read(themeProvider.notifier)
+                                    .select(theme);
+                                if (context.mounted) {
+                                  Navigator.of(context).pop();
+                                }
+                              },
+                        style: FilledButton.styleFrom(
+                          backgroundColor: theme.accent,
+                          foregroundColor: theme.onAccent,
+                          minimumSize: const Size.fromHeight(52),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: theme.buttonBorderRadius,
+                            side: theme.hardShadow
+                                ? BorderSide(
+                                    color: theme.border,
+                                    width: theme.borderWidth,
+                                  )
+                                : BorderSide.none,
+                          ),
+                        ),
+                        child: Text(applied ? 'Applied Hai' : 'Apply Theme'),
                       ),
                     ),
                   ],
                 ),
-              ),
+              ],
             ),
-          );
-        },
+          ),
+        ),
       ),
     );
   }

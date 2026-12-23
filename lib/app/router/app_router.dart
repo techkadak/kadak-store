@@ -99,6 +99,7 @@ class _Shell extends ConsumerWidget {
       body: child,
       bottomNavigationBar: KadakBottomNav(
         tokens: tokens,
+        choice: ref.watch(settingsProvider).navChoice,
         selectedIndex: _index(context),
         onSelected: (i) => context.go(_paths[i]),
       ),

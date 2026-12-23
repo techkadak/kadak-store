@@ -18,23 +18,36 @@ abstract final class KadakFonts {
   static const bodyDefault = 'Inter';
 }
 
+/// Theme ki typography identity: heading font/weight/spacing theme se,
+/// body user ki font choice se — pixel/pencil jaise themes mein body
+/// bhi theme font leta hai taaki poori pehchan badle.
 TextTheme kadakTextTheme(KadakTokens t, String fontFamily) {
+  final heading = t.headingFontFamily ?? fontFamily;
+  final body = t.bodyFontFamily ?? fontFamily;
+  TextStyle head(double size, Color color, {double height = 1.2}) => TextStyle(
+    fontFamily: heading,
+    fontSize: size,
+    fontWeight: t.headingWeight,
+    color: color,
+    height: height,
+    letterSpacing: t.headingLetterSpacing,
+  );
   TextStyle style(
     double size,
     FontWeight weight,
     Color color, {
     double height = 1.25,
   }) => TextStyle(
-    fontFamily: fontFamily,
+    fontFamily: body,
     fontSize: size,
     fontWeight: weight,
     color: color,
     height: height,
   );
   return TextTheme(
-    displaySmall: style(32, FontWeight.w800, t.textPrimary, height: 1.15),
-    headlineSmall: style(24, FontWeight.w700, t.textPrimary, height: 1.2),
-    titleLarge: style(19, FontWeight.w700, t.textPrimary),
+    displaySmall: head(32, t.textPrimary, height: 1.15),
+    headlineSmall: head(24, t.textPrimary),
+    titleLarge: head(19, t.textPrimary),
     titleMedium: style(16, FontWeight.w600, t.textPrimary),
     bodyLarge: style(15, FontWeight.w400, t.textPrimary, height: 1.45),
     bodyMedium: style(14, FontWeight.w400, t.textSecondary, height: 1.45),

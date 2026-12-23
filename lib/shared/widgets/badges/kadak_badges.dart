@@ -20,8 +20,10 @@ class KadakBadge extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3.5),
       decoration: BoxDecoration(
         color: filled ? tokens.accent : tokens.surfaceRaised,
-        borderRadius: BorderRadius.circular(999),
-        border: filled ? null : Border.all(color: tokens.border),
+        borderRadius: tokens.buttonBorderRadius,
+        border: filled
+            ? null
+            : Border.all(color: tokens.border, width: tokens.borderWidth),
       ),
       child: Text(
         label,
@@ -64,7 +66,7 @@ class RankingBadge extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
       decoration: BoxDecoration(
         color: bg,
-        borderRadius: BorderRadius.circular(999),
+        borderRadius: tokens.buttonBorderRadius,
       ),
       child: Text(
         label,

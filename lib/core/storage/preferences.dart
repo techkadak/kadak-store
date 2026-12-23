@@ -15,6 +15,17 @@ class Preferences {
   String get themeId => _prefs.getString('themeId') ?? 'neon-dark';
   Future<void> setThemeId(String id) => _prefs.setString('themeId', id);
 
+  String? get downloadStyle => _prefs.getString('downloadStyle');
+  Future<void> setDownloadStyle(String v) =>
+      _prefs.setString('downloadStyle', v);
+
+  String? get navChoice => _prefs.getString('navChoice');
+  Future<void> setNavChoice(String v) => _prefs.setString('navChoice', v);
+
+  String? get headlineStyle => _prefs.getString('headlineStyle');
+  Future<void> setHeadlineStyle(String v) =>
+      _prefs.setString('headlineStyle', v);
+
   String get fontFamily => _prefs.getString('fontFamily') ?? 'Sora';
   Future<void> setFontFamily(String font) =>
       _prefs.setString('fontFamily', font);
@@ -126,6 +137,9 @@ class Preferences {
       'wifiOnlyDownloads',
       'downloadNotifications',
       'updateNotifications',
+      'downloadStyle',
+      'navChoice',
+      'headlineStyle',
     ]) {
       await _prefs.remove(key);
     }

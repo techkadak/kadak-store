@@ -1,5 +1,14 @@
 # Changelog
 
+## 4.4.0 — 10 Complete UI Themes + 5-5 Style Options
+
+- 🎨 10 reference-style themes — Pastel Travel, Neo-Brutal Doodle, Teal Glass, Cream Burgundy Shop, Cream Gold Glass, Lime Finance, Neo-Brutal Collections, Lime Cartoon, Lavender Study, Retro Coffee
+- 🖼️ Theme gallery carousel + bada live preview, Apply par poora app badalta hai
+- ⬇️ 5 downloading animation styles — 3D Cube, Orbit Ring, Liquid Wave, Rocket, Block Stack (asal progress)
+- 🧭 5 navigation bar styles — Floating Pill, Full Bar, Glass Dock, Brutal Block, Center Circle
+- 🔠 5 headline styles — Bold, Serif, Neon Glow, Outline, Marker
+- 💾 Sab choices save rehte hain, restart par wapas
+
 ## 4.3.0 — Asal logo aur artwork
 
 - 👑 Rohit ka Kadak Store logo — app icon, splash, header aur login par

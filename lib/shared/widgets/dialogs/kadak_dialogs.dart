@@ -19,7 +19,10 @@ Future<void> showUpdateDialog(
     context: context,
     builder: (context) => AlertDialog(
       backgroundColor: tokens.surface,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+      shape: RoundedRectangleBorder(
+        borderRadius: tokens.cardBorderRadius,
+        side: BorderSide(color: tokens.border, width: tokens.borderWidth),
+      ),
       title: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
@@ -93,7 +96,10 @@ Future<bool> showConfirmDialog(
     context: context,
     builder: (context) => AlertDialog(
       backgroundColor: tokens.surface,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+      shape: RoundedRectangleBorder(
+        borderRadius: tokens.cardBorderRadius,
+        side: BorderSide(color: tokens.border, width: tokens.borderWidth),
+      ),
       title: Text(title, style: const TextStyle(fontWeight: FontWeight.w800)),
       content: Text(message),
       actions: [
@@ -121,7 +127,10 @@ Future<void> showInfoDialog(
     context: context,
     builder: (context) => AlertDialog(
       backgroundColor: tokens.surface,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+      shape: RoundedRectangleBorder(
+        borderRadius: tokens.cardBorderRadius,
+        side: BorderSide(color: tokens.border, width: tokens.borderWidth),
+      ),
       title: Text(title, style: const TextStyle(fontWeight: FontWeight.w800)),
       content: SingleChildScrollView(child: Text(message)),
       actions: [

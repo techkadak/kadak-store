@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/utilities/format.dart';
 import '../../../design_system/tokens/kadak_tokens.dart';
 import '../../models/catalog_app.dart';
 import '../app_icon.dart';
 import '../badges/kadak_badges.dart';
+import '../../providers/app_providers.dart';
 import '../buttons/kadak_buttons.dart';
 
 /// Reference style compact app row — icon, naam, fayda, badges, download.
@@ -33,7 +35,7 @@ class CompactAppCard extends StatelessWidget {
       margin: EdgeInsets.zero,
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(KadakSpacing.cardRadius),
+        borderRadius: tokens.cardBorderRadius,
         child: Padding(
           padding: const EdgeInsets.symmetric(
             horizontal: KadakSpacing.lg,
@@ -129,20 +131,24 @@ class GlassCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final decoration = BoxDecoration(
-      color: tokens.surface.withValues(alpha: 0.92),
-      borderRadius: BorderRadius.circular(KadakSpacing.cardRadius),
+      color: tokens.cardColor,
+      gradient: tokens.shapeStyle == KadakShapeStyle.liquid
+          ? LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [
+                tokens.accent.withValues(alpha: 0.16),
+                tokens.cardColor,
+                tokens.accentSecondary.withValues(alpha: 0.14),
+              ],
+            )
+          : null,
+      borderRadius: tokens.cardBorderRadius,
       border: Border.all(
         color: selected ? tokens.accent.withValues(alpha: 0.8) : tokens.border,
+        width: tokens.borderWidth,
       ),
-      boxShadow: selected
-          ? [
-              BoxShadow(
-                color: tokens.accent.withValues(alpha: 0.28),
-                blurRadius: 18,
-                spreadRadius: 1,
-              ),
-            ]
-          : null,
+      boxShadow: tokens.shadow(strong: selected),
     );
     final content = Container(
       decoration: decoration,
@@ -154,7 +160,7 @@ class GlassCard extends StatelessWidget {
       color: Colors.transparent,
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(KadakSpacing.cardRadius),
+        borderRadius: tokens.cardBorderRadius,
         child: content,
       ),
     );
@@ -162,7 +168,7 @@ class GlassCard extends StatelessWidget {
 }
 
 /// Section heading + See All (reference style).
-class KadakSectionHeader extends StatelessWidget {
+class KadakSectionHeader extends ConsumerWidget {
   const KadakSectionHeader({
     super.key,
     required this.title,
@@ -179,8 +185,9 @@ class KadakSectionHeader extends StatelessWidget {
   final VoidCallback? onViewAll;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final text = Theme.of(context).textTheme;
+    final headline = ref.watch(settingsProvider).headlineStyle;
     return Row(
       crossAxisAlignment: CrossAxisAlignment.end,
       children: [
@@ -193,11 +200,11 @@ class KadakSectionHeader extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text(
-                title,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: text.titleLarge?.copyWith(fontWeight: FontWeight.w800),
+              _HeadlineText(
+                title: title,
+                tokens: tokens,
+                style: headline,
+                base: text.titleLarge,
               ),
               if (subtitle != null)
                 Text(
@@ -221,6 +228,74 @@ class KadakSectionHeader extends StatelessWidget {
             ),
           ),
       ],
+    );
+  }
+}
+
+/// 5 headline styles — bold, serif, neon glow, outline, marker.
+class _HeadlineText extends StatelessWidget {
+  const _HeadlineText({
+    required this.title,
+    required this.tokens,
+    required this.style,
+    required this.base,
+  });
+
+  final String title;
+  final KadakTokens tokens;
+  final KadakHeadlineStyle style;
+  final TextStyle? base;
+
+  @override
+  Widget build(BuildContext context) {
+    final size = base?.fontSize ?? 19;
+    final textStyle = switch (style) {
+      KadakHeadlineStyle.bold => base?.copyWith(fontWeight: FontWeight.w900),
+      KadakHeadlineStyle.serif => base?.copyWith(
+        fontFamily: 'serif',
+        fontWeight: FontWeight.w700,
+        letterSpacing: 0.2,
+      ),
+      KadakHeadlineStyle.neonGlow => base?.copyWith(
+        fontWeight: FontWeight.w900,
+        color: tokens.accent,
+        shadows: [
+          Shadow(color: tokens.accent.withValues(alpha: 0.8), blurRadius: 14),
+          Shadow(
+            color: tokens.accentSecondary.withValues(alpha: 0.6),
+            blurRadius: 26,
+          ),
+        ],
+      ),
+      KadakHeadlineStyle.outline => TextStyle(
+        fontSize: size,
+        fontWeight: FontWeight.w900,
+        letterSpacing: 0.6,
+        foreground: Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1.3
+          ..color = tokens.textPrimary,
+      ),
+      KadakHeadlineStyle.marker => base?.copyWith(
+        fontWeight: FontWeight.w900,
+        color: tokens.isLight ? tokens.textPrimary : tokens.onAccent,
+      ),
+    };
+    final text = Text(
+      title,
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      style: textStyle,
+    );
+    if (style != KadakHeadlineStyle.marker) return text;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+      decoration: BoxDecoration(
+        color: tokens.accent,
+        borderRadius: BorderRadius.circular(6),
+        boxShadow: tokens.hardShadow ? tokens.shadow() : null,
+      ),
+      child: text,
     );
   }
 }

@@ -163,9 +163,9 @@ class _HomeBody extends StatelessWidget {
               color: Colors.transparent,
               child: InkWell(
                 onTap: () => context.push('/wallpapers'),
-                borderRadius: BorderRadius.circular(18),
+                borderRadius: tokens.cardBorderRadius,
                 child: ClipRRect(
-                  borderRadius: BorderRadius.circular(18),
+                  borderRadius: tokens.cardBorderRadius,
                   child: Image.asset(
                     KadakAssets.wallpaper(i + 1),
                     width: 96,
@@ -379,7 +379,7 @@ class _HeroCarouselState extends State<_HeroCarousel> {
     return Column(
       children: [
         SizedBox(
-          height: 238,
+          height: tokens.heroHeight,
           child: PageView.builder(
             controller: _controller,
             itemCount: widget.apps.length,
@@ -392,13 +392,17 @@ class _HeroCarouselState extends State<_HeroCarousel> {
                   color: Colors.transparent,
                   child: InkWell(
                     onTap: () => context.push('/app/${app.slug}'),
-                    borderRadius: BorderRadius.circular(24),
+                    borderRadius: tokens.cardBorderRadius,
                     child: Container(
                       decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(24),
+                        borderRadius: tokens.cardBorderRadius,
                         border: Border.all(
-                          color: tokens.accent.withValues(alpha: 0.55),
+                          color: tokens.hardShadow
+                              ? tokens.border
+                              : tokens.accent.withValues(alpha: 0.55),
+                          width: tokens.borderWidth,
                         ),
+                        boxShadow: tokens.shadow(strong: true),
                       ),
                       clipBehavior: Clip.antiAlias,
                       child: Stack(
@@ -459,13 +463,15 @@ class _HeroCarouselState extends State<_HeroCarousel> {
                                   ],
                                 ),
                                 const Spacer(),
-                                const Text(
+                                Text(
                                   'Daily Best\nAndroid Apps',
                                   style: TextStyle(
+                                    fontFamily: tokens.headingFontFamily,
                                     color: Colors.white,
                                     fontSize: 31,
                                     height: 1.08,
-                                    fontWeight: FontWeight.w900,
+                                    fontWeight: tokens.headingWeight,
+                                    letterSpacing: tokens.headingLetterSpacing,
                                   ),
                                 ),
                                 const SizedBox(height: 6),
@@ -532,12 +538,12 @@ class _Tiles extends StatelessWidget {
               color: Colors.transparent,
               child: InkWell(
                 onTap: () => context.push(tiles[i].$3),
-                borderRadius: BorderRadius.circular(18),
+                borderRadius: tokens.cardBorderRadius,
                 child: Container(
                   height: 80,
                   decoration: BoxDecoration(
                     color: tokens.surface,
-                    borderRadius: BorderRadius.circular(18),
+                    borderRadius: tokens.cardBorderRadius,
                     border: Border.all(
                       color: i == 0
                           ? tokens.accent.withValues(alpha: 0.8)
@@ -597,11 +603,17 @@ class _TodaysAppCard extends StatelessWidget {
       color: Colors.transparent,
       child: InkWell(
         onTap: () => context.push('/app/${app.slug}'),
-        borderRadius: BorderRadius.circular(24),
+        borderRadius: tokens.cardBorderRadius,
         child: Container(
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(24),
-            border: Border.all(color: tokens.accent.withValues(alpha: 0.5)),
+            borderRadius: tokens.cardBorderRadius,
+            border: Border.all(
+              color: tokens.hardShadow
+                  ? tokens.border
+                  : tokens.accent.withValues(alpha: 0.5),
+              width: tokens.borderWidth,
+            ),
+            boxShadow: tokens.shadow(strong: true),
           ),
           clipBehavior: Clip.antiAlias,
           child: Stack(

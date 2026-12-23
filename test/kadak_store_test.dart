@@ -5,6 +5,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:kadak_store/app/configuration/app_config.dart';
 import 'package:kadak_store/core/animations/animations.dart';
 import 'package:kadak_store/design_system/themes/kadak_themes.dart';
+import 'package:kadak_store/design_system/themes/theme_builder.dart';
+import 'package:kadak_store/design_system/tokens/kadak_tokens.dart';
 import 'package:kadak_store/features/downloads/download_manager.dart';
 import 'package:kadak_store/features/downloads/update_service.dart';
 import 'package:kadak_store/shared/models/catalog_app.dart';
@@ -54,14 +56,52 @@ void main() {
     }
   });
 
-  test('9 themes, Kadak Pink default pink/magenta hai', () {
-    expect(KadakThemes.all.length, 9);
+  test('19 themes, Kadak Pink default pink/magenta hai', () {
+    expect(KadakThemes.all.length, 19);
+    expect(KadakThemes.completeUiThemes.length, 10);
+    expect(KadakThemes.classicThemes.length, 9);
     final def = KadakThemes.byId('neon-dark');
     expect(def.name, 'Kadak Pink');
     expect(def.background, const Color(0xFF050409));
     expect(def.accent, const Color(0xFFF044B5));
     expect(def.accentSecondary, const Color(0xFFA83BDA));
     expect(KadakThemes.byId('galat-id').id, 'neon-dark');
+  });
+
+  test('10 complete themes — har ek ki alag UI identity hai', () {
+    final ids = KadakThemes.all.map((t) => t.id).toSet();
+    expect(ids.length, KadakThemes.all.length);
+    final identities = KadakThemes.completeUiThemes
+        .map(
+          (t) =>
+              '${t.backgroundEffect}/${t.navStyle}/${t.shapeStyle}/'
+              '${t.cardRadius}/${t.buttonRadius}/${t.hardShadow}',
+        )
+        .toSet();
+    expect(identities.length, greaterThanOrEqualTo(9));
+    for (final t in KadakThemes.completeUiThemes) {
+      expect(t.completeUi, isTrue, reason: t.id);
+      expect(t.description, isNotEmpty, reason: t.id);
+      // Text aur background mein padhne layak farq.
+      final diff =
+          (t.textPrimary.computeLuminance() - t.background.computeLuminance())
+              .abs();
+      expect(diff, greaterThan(0.25), reason: t.id);
+      final theme = buildKadakTheme(t, 'Sora');
+      expect(theme.scaffoldBackgroundColor, Colors.transparent);
+      expect(theme.cardTheme.shape, isNotNull);
+    }
+  });
+
+  test('5-5 style options — download, nav, headline', () {
+    expect(KadakDownloadStyle.values.length, 5);
+    expect(KadakHeadlineStyle.values.length, 5);
+    // Theme default + 5 nav styles.
+    expect(KadakNavChoice.values.length, 6);
+    expect(KadakDownloadStyle.byId('rocket'), KadakDownloadStyle.rocket);
+    expect(KadakDownloadStyle.byId('galat'), KadakDownloadStyle.cube3d);
+    expect(KadakNavChoice.byId('centerCircle'), KadakNavChoice.centerCircle);
+    expect(KadakHeadlineStyle.byId('marker'), KadakHeadlineStyle.marker);
   });
 
   test('Catalog parse — fake field nahi banta', () {
