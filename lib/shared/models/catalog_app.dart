@@ -33,6 +33,7 @@ class CatalogApp {
     this.features = const [],
     this.whatsNew,
     this.apkSha256,
+    this.packageName,
   });
 
   final String slug;
@@ -71,6 +72,7 @@ class CatalogApp {
   final List<String> features;
   final String? whatsNew;
   final String? apkSha256;
+  final String? packageName;
 
   String get developerLabel =>
       developer ??
@@ -227,6 +229,7 @@ class CatalogApp {
       websiteUrl: firstSn(['websiteUrl', 'website', 'homepage']),
       features: strList(['features', 'keyFeatures', 'highlights']),
       whatsNew: firstSn(['whatsNew', 'releaseNotes', 'changelog']),
+      packageName: firstSn(['packageName', 'package', 'applicationId']),
     );
   }
 }

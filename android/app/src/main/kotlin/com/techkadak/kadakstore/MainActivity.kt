@@ -54,6 +54,22 @@ class MainActivity : FlutterActivity() {
                     val pkg = call.argument<String>("package")
                     result.success(pkg?.let { installedVersion(it) })
                 }
+                "apkPackage" -> {
+                    val path = call.argument<String>("path")
+                    result.success(path?.let { apkPackage(it) })
+                }
+                "installedState" -> {
+                    val pkg = call.argument<String>("package")
+                    result.success(pkg?.let { installedState(it) })
+                }
+                "openApp" -> {
+                    val pkg = call.argument<String>("package")
+                    result.success(!pkg.isNullOrEmpty() && openApp(pkg))
+                }
+                "uninstallApp" -> {
+                    val pkg = call.argument<String>("package")
+                    result.success(!pkg.isNullOrEmpty() && uninstallApp(pkg))
+                }
                 else -> result.notImplemented()
             }
         }
@@ -250,6 +266,59 @@ class MainActivity : FlutterActivity() {
             } catch (e2: Exception) {
                 false
             }
+        }
+    }
+
+    private fun apkPackage(path: String): String? {
+        return try {
+            val info = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                packageManager.getPackageArchiveInfo(
+                    path,
+                    PackageManager.PackageInfoFlags.of(0)
+                )
+            } else {
+                @Suppress("DEPRECATION")
+                packageManager.getPackageArchiveInfo(path, 0)
+            }
+            info?.packageName
+        } catch (e: Exception) {
+            null
+        }
+    }
+
+    private fun installedState(packageName: String): Map<String, Any?> {
+        val version = installedVersion(packageName)
+        val launch = packageManager.getLaunchIntentForPackage(packageName)
+        return mapOf(
+            "installed" to (version != null),
+            "version" to version,
+            "launchable" to (launch != null)
+        )
+    }
+
+    private fun openApp(packageName: String): Boolean {
+        val intent = packageManager.getLaunchIntentForPackage(packageName)
+            ?: return false
+        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        return try {
+            startActivity(intent)
+            true
+        } catch (e: Exception) {
+            false
+        }
+    }
+
+    private fun uninstallApp(packageName: String): Boolean {
+        if (installedVersion(packageName) == null) return false
+        val intent = Intent(
+            Intent.ACTION_DELETE,
+            Uri.parse("package:$packageName")
+        ).apply { addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) }
+        return try {
+            startActivity(intent)
+            true
+        } catch (e: Exception) {
+            false
         }
     }
 

@@ -775,13 +775,13 @@ class DownloadManager extends ChangeNotifier {
         final isNetwork =
             restartReason == null &&
             (isStall ||
-            e.type == DioExceptionType.connectionError ||
-            e.type == DioExceptionType.connectionTimeout ||
-            e.type == DioExceptionType.receiveTimeout ||
-            e.type == DioExceptionType.sendTimeout ||
-            code == 408 ||
-            code == 429 ||
-            (code != null && code >= 500));
+                e.type == DioExceptionType.connectionError ||
+                e.type == DioExceptionType.connectionTimeout ||
+                e.type == DioExceptionType.receiveTimeout ||
+                e.type == DioExceptionType.sendTimeout ||
+                code == 408 ||
+                code == 429 ||
+                (code != null && code >= 500));
         if (isNetwork && networkRetries < maxNetworkRetries) {
           // Net atka/gira toh haar nahi — partial file se khud resume.
           networkRetryReason = isStall ? 'stall' : 'network';
@@ -960,6 +960,57 @@ abstract final class InstallerChannel {
   static Future<bool> canInstall() async {
     try {
       return await _channel.invokeMethod<bool>('canInstall') ?? false;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  static Future<String?> apkPackage(String filePath) async {
+    try {
+      return await _channel.invokeMethod<String>('apkPackage', {
+        'path': filePath,
+      });
+    } catch (_) {
+      return null;
+    }
+  }
+
+  static Future<({bool installed, String? version, bool launchable})?>
+  installedState(String packageName) async {
+    try {
+      final result = await _channel.invokeMethod<Object?>('installedState', {
+        'package': packageName,
+      });
+      if (result is Map) {
+        return (
+          installed: result['installed'] == true,
+          version: result['version']?.toString(),
+          launchable: result['launchable'] == true,
+        );
+      }
+      return null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  static Future<bool> openApp(String packageName) async {
+    try {
+      return await _channel.invokeMethod<bool>('openApp', {
+            'package': packageName,
+          }) ??
+          false;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  static Future<bool> uninstallApp(String packageName) async {
+    try {
+      return await _channel.invokeMethod<bool>('uninstallApp', {
+            'package': packageName,
+          }) ??
+          false;
     } catch (_) {
       return false;
     }

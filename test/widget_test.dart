@@ -516,7 +516,6 @@ void main() {
       final seen = <String>[];
       const headings = [
         "Today's Featured App",
-        'Rauba Bhai',
         'Categories',
         'Popular apps everyone is exploring.',
         'Fresh releases and important updates for you.',
@@ -534,6 +533,7 @@ void main() {
       }
       expect(seen, headings, reason: 'order width $width');
       expect(find.text('Wallpapers'), findsNothing);
+      expect(find.text('Kadak Store ke official banners'), findsNothing);
       expect(tester.takeException(), isNull, reason: 'overflow width $width');
     }
     addTearDown(() => tester.binding.setSurfaceSize(null));

@@ -1,3 +1,9 @@
+## 5.9.0 — Playful Refresh, Motion, Install System
+
+- Figma motion spec: elastic pull-to-refresh, staggered card entrance.
+- Play Store style install system: PackageManager asal installed check, Open/Uninstall, uninstall ke baad Install, resume refresh.
+- Home se Rauba Bhai banners section hataya (assets safe).
+
 ## 5.8.0 — 6 Photo Themes
 
 - Rohit ki 6 reference photos jaise naye complete-UI themes: PicaVerse

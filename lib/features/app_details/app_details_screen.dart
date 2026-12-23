@@ -14,6 +14,7 @@ import '../../shared/widgets/app_icon.dart';
 import '../downloads/download_experience.dart';
 import '../downloads/download_manager.dart';
 import '../downloads/install_flow.dart';
+import '../downloads/installed_apps.dart';
 
 /// Play Store / App Store style details — sirf asal catalog data,
 /// fake rating/download/review kabhi nahi. Theme tokens se rang.
@@ -707,6 +708,39 @@ class _DownloadPanelState extends ConsumerState<_DownloadPanel> {
     final task = manager.taskFor(app.slug, version: app.latestVersion);
     final reduceMotion = ref.watch(settingsProvider).reduceMotion;
     _maybeShowComplete(task, reduceMotion);
+    final installed = ref.watch(installedAppsProvider)[app.slug];
+    if (installed == null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        ref.read(installedAppsProvider.notifier).check(app);
+      });
+    }
+    if (installed?.installed == true) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Icon(Icons.check_circle, color: tokens.success),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  installed!.version == null
+                      ? 'Installed hai'
+                      : 'Installed hai • v${installed.version}',
+                  style: TextStyle(
+                    color: tokens.textPrimary,
+                    fontWeight: FontWeight.w900,
+                    fontSize: 16,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          InstalledActions(app: app),
+        ],
+      );
+    }
     if (task == null || task.status == DownloadStatus.cancelled) {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1192,11 +1226,15 @@ class _BottomBar extends ConsumerWidget {
     final saved = ref.watch(bookmarksProvider).contains(app.slug);
     final manager = ref.watch(downloadManagerProvider);
     final task = manager.taskFor(app.slug, version: app.latestVersion);
+    final installed = ref.watch(installedAppsProvider)[app.slug];
     final String label;
     final VoidCallback? action;
     if (app.pcOnly || !app.hasDirectApk) {
       label = app.pcOnly ? 'Available on PC' : 'Official Page';
       action = () => _open(app.link.isNotEmpty ? app.link : app.downloadUrl);
+    } else if (installed?.installed == true) {
+      label = 'Open';
+      action = () => ref.read(installedAppsProvider.notifier).open(app);
     } else if (task?.status == DownloadStatus.completed) {
       label = 'Install Now';
       action = () => installWithPermission(

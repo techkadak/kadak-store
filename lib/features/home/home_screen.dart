@@ -13,10 +13,11 @@ import '../../shared/widgets/app_icon.dart';
 import '../../shared/widgets/cards/card_animation.dart';
 import '../../shared/widgets/cards/kadak_cards.dart';
 import '../../shared/widgets/effects/kadak_effects.dart';
+import '../../shared/widgets/motion/kadak_motion.dart';
 import '../onboarding/onboarding_screens.dart';
 
-/// Home — Today reference: Kadak Store header, Today heading, Rauba
-/// Bhai banner carousel, search/ticker, New & Updated Get cards,
+/// Home — Today reference: Kadak Store header, Today heading,
+/// search/ticker, New & Updated Get cards,
 /// Collection banner, Browse by Categories, phir asal sections.
 class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
@@ -55,8 +56,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             actionLabel: 'Dobara try karo',
             onAction: () => ref.invalidate(catalogProvider),
           ),
-          data: (catalog) => RefreshIndicator(
-            onRefresh: () async => ref.invalidate(catalogProvider),
+          data: (catalog) => KadakRefresh(
+            tokens: tokens,
+            onRefresh: () async {
+              ref.invalidate(catalogProvider);
+              await ref.read(catalogProvider.future);
+            },
             child: _HomeBody(
               catalog: catalog,
               tokens: tokens,
@@ -101,10 +106,13 @@ class _HomeBody extends StatelessWidget {
         ],
       ],
     );
-    // Exact order: Header, Welcome Hero, Today's Featured, Rauba
-    // carousel, Search, Categories, Latest ticker, Trending,
+    // Exact order: Header, Welcome Hero, Today's Featured,
+    // Search, Categories, Latest ticker, Trending,
     // New & Updated, Recently Added, phir baaki asal sections.
     return ListView(
+      physics: const AlwaysScrollableScrollPhysics(
+        parent: BouncingScrollPhysics(),
+      ),
       padding: const EdgeInsets.fromLTRB(18, 14, 18, 110),
       children: [
         _Header(tokens: tokens),
@@ -130,18 +138,6 @@ class _HomeBody extends StatelessWidget {
             ),
           ),
         ],
-        const SizedBox(height: 22),
-        KadakSectionHeader(
-          title: 'Rauba Bhai',
-          subtitle: 'Kadak Store ke official banners',
-          icon: Icons.pets,
-          tokens: tokens,
-        ),
-        const SizedBox(height: 12),
-        AnimatedKadakCard(
-          tokens: tokens,
-          child: _RaubaBhaiBannerCarousel(tokens: tokens),
-        ),
         const SizedBox(height: 16),
         _SearchPill(tokens: tokens),
         const SizedBox(height: 22),

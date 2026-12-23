@@ -107,6 +107,22 @@ class Preferences {
   Future<void> setDownloadHistory(List<Map<String, dynamic>> items) =>
       _prefs.setString('downloadHistory', jsonEncode(items));
 
+  Map<String, String> get packageMap {
+    final raw = _prefs.getString('packageMap');
+    if (raw == null || raw.isEmpty) return const {};
+    try {
+      final map = jsonDecode(raw) as Map<String, dynamic>;
+      return map.map((k, v) => MapEntry(k, v.toString()));
+    } catch (_) {
+      return const {};
+    }
+  }
+
+  Future<void> setPackageFor(String slug, String packageName) async {
+    final next = {...packageMap, slug: packageName};
+    await _prefs.setString('packageMap', jsonEncode(next));
+  }
+
   /// Ranking snapshot — pichhle din ke rank se movement nikalta hai.
   Map<String, int> get rankingSnapshot {
     final raw = _prefs.getString('rankingSnapshot');

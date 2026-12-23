@@ -12,6 +12,8 @@ import '../../shared/widgets/cards/kadak_cards.dart';
 import 'download_experience.dart';
 import 'download_manager.dart';
 import 'install_flow.dart';
+import 'installed_apps.dart';
+import '../../shared/widgets/motion/kadak_motion.dart';
 import 'update_popup.dart';
 import 'update_service.dart';
 
@@ -28,94 +30,104 @@ class MyAppsScreen extends ConsumerWidget {
     final catalogAsync = ref.watch(catalogProvider);
     return Scaffold(
       body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(18, 16, 18, 28),
-          children: [
-            Text(
-              'My Apps',
-              style: Theme.of(
-                context,
-              ).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w900),
+        child: KadakRefresh(
+          tokens: tokens,
+          onRefresh: () async {
+            await ref.read(installedAppsProvider.notifier).refreshKnown();
+            ref.invalidate(catalogProvider);
+          },
+          child: ListView(
+            physics: const AlwaysScrollableScrollPhysics(
+              parent: BouncingScrollPhysics(),
             ),
-            const SizedBox(height: 18),
-            GlassCard(
-              tokens: tokens,
-              onTap: () => context.push('/updates'),
-              child: Row(
-                children: [
-                  Icon(Icons.system_update, color: tokens.accent, size: 28),
-                  const SizedBox(width: 14),
-                  const Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          'Update Center',
-                          style: TextStyle(
-                            fontWeight: FontWeight.w800,
-                            fontSize: 16,
-                          ),
-                        ),
-                        Text('Kadak Store aur apps ke updates dekho'),
-                      ],
-                    ),
-                  ),
-                  const Icon(Icons.chevron_right),
-                ],
+            padding: const EdgeInsets.fromLTRB(18, 16, 18, 28),
+            children: [
+              Text(
+                'My Apps',
+                style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                  fontWeight: FontWeight.w900,
+                ),
               ),
-            ),
-            const SizedBox(height: 24),
-            KadakSectionHeader(title: 'Downloads', tokens: tokens),
-            const SizedBox(height: 12),
-            if (manager.tasks.isEmpty)
+              const SizedBox(height: 18),
               GlassCard(
                 tokens: tokens,
-                child: Text(
-                  'Abhi koi download nahi hai. Kisi app par download '
-                  'dabao, asal progress yahan dikhega.',
+                onTap: () => context.push('/updates'),
+                child: Row(
+                  children: [
+                    Icon(Icons.system_update, color: tokens.accent, size: 28),
+                    const SizedBox(width: 14),
+                    const Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            'Update Center',
+                            style: TextStyle(
+                              fontWeight: FontWeight.w800,
+                              fontSize: 16,
+                            ),
+                          ),
+                          Text('Kadak Store aur apps ke updates dekho'),
+                        ],
+                      ),
+                    ),
+                    const Icon(Icons.chevron_right),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 24),
+              KadakSectionHeader(title: 'Downloads', tokens: tokens),
+              const SizedBox(height: 12),
+              if (manager.tasks.isEmpty)
+                GlassCard(
+                  tokens: tokens,
+                  child: Text(
+                    'Abhi koi download nahi hai. Kisi app par download '
+                    'dabao, asal progress yahan dikhega.',
+                    style: TextStyle(color: tokens.textSecondary),
+                  ),
+                )
+              else
+                for (final task in manager.tasks) ...[
+                  _DownloadTile(task: task, tokens: tokens),
+                  const SizedBox(height: 10),
+                ],
+              const SizedBox(height: 18),
+              KadakSectionHeader(title: 'Saved Apps', tokens: tokens),
+              const SizedBox(height: 12),
+              catalogAsync.when(
+                loading: () => const Center(child: CircularProgressIndicator()),
+                error: (_, _) => Text(
+                  'Catalog nahi aaya.',
                   style: TextStyle(color: tokens.textSecondary),
                 ),
-              )
-            else
-              for (final task in manager.tasks) ...[
-                _DownloadTile(task: task, tokens: tokens),
-                const SizedBox(height: 10),
-              ],
-            const SizedBox(height: 18),
-            KadakSectionHeader(title: 'Saved Apps', tokens: tokens),
-            const SizedBox(height: 12),
-            catalogAsync.when(
-              loading: () => const Center(child: CircularProgressIndicator()),
-              error: (_, _) => Text(
-                'Catalog nahi aaya.',
-                style: TextStyle(color: tokens.textSecondary),
-              ),
-              data: (catalog) {
-                final saved = catalog.apps
-                    .where((a) => bookmarks.contains(a.slug))
-                    .toList();
-                if (saved.isEmpty) {
-                  return Text(
-                    'Abhi koi app save nahi hai. App kholkar bookmark dabao.',
-                    style: TextStyle(color: tokens.textSecondary),
-                  );
-                }
-                return Column(
-                  children: [
-                    for (final app in saved) ...[
-                      CompactAppCard(
-                        app: app,
-                        tokens: tokens,
-                        onTap: () => context.push('/app/${app.slug}'),
-                      ),
-                      const SizedBox(height: 10),
+                data: (catalog) {
+                  final saved = catalog.apps
+                      .where((a) => bookmarks.contains(a.slug))
+                      .toList();
+                  if (saved.isEmpty) {
+                    return Text(
+                      'Abhi koi app save nahi hai. App kholkar bookmark dabao.',
+                      style: TextStyle(color: tokens.textSecondary),
+                    );
+                  }
+                  return Column(
+                    children: [
+                      for (final app in saved) ...[
+                        CompactAppCard(
+                          app: app,
+                          tokens: tokens,
+                          onTap: () => context.push('/app/${app.slug}'),
+                        ),
+                        const SizedBox(height: 10),
+                      ],
                     ],
-                  ],
-                );
-              },
-            ),
-          ],
+                  );
+                },
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -133,6 +145,15 @@ class _DownloadTile extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final manager = ref.read(downloadManagerProvider);
     final reduceMotion = ref.watch(settingsProvider).reduceMotion;
+    final catalog = ref.watch(catalogProvider).valueOrNull;
+    final matches = catalog?.apps.where((a) => a.slug == task.slug);
+    final app = (matches == null || matches.isEmpty) ? null : matches.first;
+    final installed = ref.watch(installedAppsProvider)[task.slug];
+    if (app != null && installed == null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        ref.read(installedAppsProvider.notifier).check(app);
+      });
+    }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -149,6 +170,10 @@ class _DownloadTile extends ConsumerWidget {
           ),
           onRedownload: () => manager.retry(task),
         ),
+        if (app != null && installed?.installed == true) ...[
+          const SizedBox(height: 10),
+          InstalledActions(app: app),
+        ],
         Align(
           alignment: Alignment.centerRight,
           child: TextButton.icon(
