@@ -460,7 +460,10 @@ class _TodayHeading extends StatelessWidget {
 
 /// Rohit ke 5 Rauba Bhai banners — upload order, artwork unchanged.
 /// 5 second auto-slide, swipe/touch par pause (15 second baad resume),
-/// tappable indicators. BoxFit.contain + asal 2:1 ratio: mascot crop nahi.
+/// tappable indicators image ke bahar neeche. Width 100%, height 16:9
+/// (standard phone par ~190-220, max 240, chhote phone par proportional
+/// kam), orientation par LayoutBuilder se recalculate. BoxFit.contain:
+/// mascot face/body/branding crop nahi hota.
 class _RaubaBhaiBannerCarousel extends StatefulWidget {
   const _RaubaBhaiBannerCarousel({required this.tokens});
   final KadakTokens tokens;
@@ -518,53 +521,63 @@ class _RaubaBhaiBannerCarouselState extends State<_RaubaBhaiBannerCarousel> {
     final tokens = widget.tokens;
     return Column(
       children: [
-        Container(
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(26),
-            border: Border.all(
-              color: tokens.accent.withValues(alpha: 0.8),
-              width: 1.6,
-            ),
-            boxShadow: tokens.shadow(strong: true),
-            color: Colors.black,
-          ),
-          clipBehavior: Clip.antiAlias,
-          child: AspectRatio(
-            aspectRatio: 1774 / 887,
-            child: NotificationListener<ScrollNotification>(
-              onNotification: (n) {
-                if (n is ScrollStartNotification && n.dragDetails != null) {
-                  _pauseForSwipe();
-                }
-                return false;
-              },
-              child: PageView.builder(
-                controller: _controller,
-                itemCount: KadakAssets.raubaBhaiBanners.length,
-                onPageChanged: (i) => setState(() => _page = i),
-                itemBuilder: (_, i) => Semantics(
-                  image: true,
-                  label:
-                      'Rauba Bhai banner ${i + 1} of '
-                      '${KadakAssets.raubaBhaiBanners.length}',
-                  child: Image.asset(
-                    KadakAssets.raubaBhaiBanners[i],
-                    fit: BoxFit.contain,
-                    alignment: Alignment.center,
-                    errorBuilder: (_, _, _) => Container(
-                      color: tokens.surface,
-                      alignment: Alignment.center,
-                      child: Icon(
-                        Icons.image_not_supported_outlined,
-                        color: tokens.textMuted,
-                        size: 36,
+        LayoutBuilder(
+          builder: (context, constraints) {
+            // 16:9 height, max 240 — chhota phone = proportional kam,
+            // orientation badle toh LayoutBuilder dobara calculate karta hai.
+            final bannerHeight = (constraints.maxWidth * 9 / 16)
+                .clamp(0.0, 240.0)
+                .toDouble();
+            return Container(
+              height: bannerHeight,
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(24),
+                border: Border.all(
+                  color: tokens.accent.withValues(alpha: 0.8),
+                  width: 1.6,
+                ),
+                boxShadow: tokens.shadow(strong: true),
+                color: Colors.black,
+              ),
+              clipBehavior: Clip.antiAlias,
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(24),
+                child: NotificationListener<ScrollNotification>(
+                  onNotification: (n) {
+                    if (n is ScrollStartNotification && n.dragDetails != null) {
+                      _pauseForSwipe();
+                    }
+                    return false;
+                  },
+                  child: PageView.builder(
+                    controller: _controller,
+                    itemCount: KadakAssets.raubaBhaiBanners.length,
+                    onPageChanged: (i) => setState(() => _page = i),
+                    itemBuilder: (_, i) => Semantics(
+                      image: true,
+                      label:
+                          'Rauba Bhai banner ${i + 1} of '
+                          '${KadakAssets.raubaBhaiBanners.length}',
+                      child: Image.asset(
+                        KadakAssets.raubaBhaiBanners[i],
+                        fit: BoxFit.contain,
+                        alignment: Alignment.center,
+                        errorBuilder: (_, _, _) => Container(
+                          color: tokens.surface,
+                          alignment: Alignment.center,
+                          child: Icon(
+                            Icons.image_not_supported_outlined,
+                            color: tokens.textMuted,
+                            size: 36,
+                          ),
+                        ),
                       ),
                     ),
                   ),
                 ),
               ),
-            ),
-          ),
+            );
+          },
         ),
         const SizedBox(height: 10),
         Row(
