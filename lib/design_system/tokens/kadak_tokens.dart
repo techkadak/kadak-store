@@ -18,6 +18,13 @@ enum KadakBackgroundEffect {
   sparkle,
   doodle,
   folderTabs,
+  // v5.8 photo themes — har ek ka apna background painter.
+  avatarBubbles,
+  sunnyRays,
+  neonHalo,
+  auroraGlass,
+  zenithCalm,
+  brutalShapes,
 }
 
 /// Bottom navigation ki shakal har theme mein alag.
@@ -33,6 +40,12 @@ enum KadakNavStyle {
   minimal,
   hud,
   material,
+  avatar,
+  sunny,
+  neon,
+  frosted,
+  zenith,
+  brutal,
 }
 
 /// Card/button/dialog ki shape language.
@@ -47,6 +60,12 @@ enum KadakShapeStyle {
   editorial,
   hud,
   material,
+  avatar,
+  sunny,
+  neon,
+  frosted,
+  zenith,
+  brutal,
 }
 
 /// Ek theme ki poori UI identity — sirf rang nahi: typography feel,

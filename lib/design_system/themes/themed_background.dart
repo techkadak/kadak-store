@@ -68,6 +68,18 @@ class _EffectPainter extends CustomPainter {
         _doodles(canvas, size);
       case KadakBackgroundEffect.folderTabs:
         _folderShapes(canvas, size);
+      case KadakBackgroundEffect.avatarBubbles:
+        _avatarBubbles(canvas, size);
+      case KadakBackgroundEffect.sunnyRays:
+        _sunnyRays(canvas, size);
+      case KadakBackgroundEffect.neonHalo:
+        _neonHalo(canvas, size);
+      case KadakBackgroundEffect.auroraGlass:
+        _auroraGlass(canvas, size);
+      case KadakBackgroundEffect.zenithCalm:
+        _zenithCalm(canvas, size);
+      case KadakBackgroundEffect.brutalShapes:
+        _brutalShapes(canvas, size);
     }
   }
 
@@ -246,6 +258,127 @@ class _EffectPainter extends CustomPainter {
     final path = Path()
       ..moveTo(size.width * 0.55, size.height)
       ..lineTo(size.width, size.height * 0.72)
+      ..lineTo(size.width, size.height)
+      ..close();
+    canvas.drawPath(path, Paint()..color = const Color(0xFF7B61FF));
+  }
+
+
+  // ── v5.8 photo themes ke background painter (sab static, halke) ──
+
+  /// PicaVerse: neele-gulabi naram gole, glossy avatar vibe.
+  void _avatarBubbles(Canvas canvas, Size size) {
+    _glowBlobs(canvas, size, [t.accent, t.accentSecondary, t.accent]);
+    final rng = math.Random(21);
+    for (var i = 0; i < 16; i++) {
+      final c = Offset(rng.nextDouble() * size.width,
+          rng.nextDouble() * size.height);
+      final r = 8 + rng.nextDouble() * 30;
+      final color = i.isEven ? t.accent : t.accentSecondary;
+      canvas.drawCircle(c, r,
+          Paint()..color = color.withValues(alpha: 0.10));
+      canvas.drawCircle(
+          c + Offset(-r * 0.3, -r * 0.3),
+          r * 0.35,
+          Paint()..color = Colors.white.withValues(alpha: 0.35));
+    }
+  }
+
+  /// VidDown: peeli kirnein upar kone se, video-kit energy.
+  void _sunnyRays(Canvas canvas, Size size) {
+    final origin = Offset(size.width * 0.92, -size.height * 0.05);
+    final paint = Paint()..color = t.accent.withValues(alpha: 0.35);
+    for (var i = 0; i < 7; i++) {
+      final a1 = math.pi * (0.55 + i * 0.11);
+      final a2 = a1 + 0.05;
+      final len = size.height * 1.1;
+      final path = Path()
+        ..moveTo(origin.dx, origin.dy)
+        ..lineTo(origin.dx + math.cos(a1) * len,
+            origin.dy + math.sin(a1) * len)
+        ..lineTo(origin.dx + math.cos(a2) * len,
+            origin.dy + math.sin(a2) * len)
+        ..close();
+      canvas.drawPath(path, paint);
+    }
+    canvas.drawCircle(origin, size.width * 0.22,
+        Paint()..color = t.accentSecondary.withValues(alpha: 0.30));
+  }
+
+  /// Neon Buttons: kaale par cyan-violet-pink halo gole.
+  void _neonHalo(Canvas canvas, Size size) {
+    final spots = [
+      Offset(size.width * 0.15, size.height * 0.12),
+      Offset(size.width * 0.9, size.height * 0.38),
+      Offset(size.width * 0.25, size.height * 0.88),
+    ];
+    for (var i = 0; i < spots.length; i++) {
+      final color = t.accentGradient[i % t.accentGradient.length];
+      final radius = size.width * 0.5;
+      canvas.drawCircle(
+          spots[i],
+          radius,
+          Paint()
+            ..shader = RadialGradient(colors: [
+              color.withValues(alpha: 0.26),
+              color.withValues(alpha: 0),
+            ]).createShader(
+                Rect.fromCircle(center: spots[i], radius: radius)));
+      canvas.drawCircle(
+          spots[i],
+          radius * 0.42,
+          Paint()
+            ..color = color.withValues(alpha: 0.35)
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 1.6);
+    }
+  }
+
+  /// Focus Glass: neela-baingani-gulabi aurora lehrein + bada gola.
+  void _auroraGlass(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..shader = LinearGradient(
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors: const [
+          Color(0xFF2B5EA8),
+          Color(0xFF6D5BD0),
+          Color(0xFFE88BB0),
+          Color(0xFFF2A65A),
+        ],
+      ).createShader(Offset.zero & size);
+    canvas.drawRect(Offset.zero & size, paint);
+    canvas.drawCircle(
+        Offset(size.width * 1.02, size.height * 0.1),
+        size.width * 0.42,
+        Paint()..color = Colors.white.withValues(alpha: 0.28));
+    canvas.drawCircle(
+        Offset(-size.width * 0.15, size.height * 0.92),
+        size.width * 0.5,
+        Paint()..color = const Color(0xFF7FA8FF).withValues(alpha: 0.35));
+  }
+
+  /// Zenith: halki lavender dhund, saaf dashboard shanti.
+  void _zenithCalm(Canvas canvas, Size size) {
+    _glowBlobs(canvas, size, [t.accent]);
+    final line = Paint()
+      ..color = t.border.withValues(alpha: 0.6)
+      ..strokeWidth = 1;
+    for (var y = 120.0; y < size.height; y += 120) {
+      canvas.drawLine(Offset(0, y), Offset(size.width, y), line);
+    }
+  }
+
+  /// Neo-Brutal: peela-gulabi-baingani bade aakar kone par (photo jaisa).
+  void _brutalShapes(Canvas canvas, Size size) {
+    canvas.drawRect(Rect.fromLTWH(0, 0, size.width, size.height * 0.16),
+        Paint()..color = const Color(0xFFFFD400));
+    canvas.drawCircle(Offset(size.width * 0.04, size.height * 0.3),
+        size.width * 0.3,
+        Paint()..color = const Color(0xFFFF5CA8).withValues(alpha: 0.85));
+    final path = Path()
+      ..moveTo(size.width * 0.45, size.height)
+      ..lineTo(size.width, size.height * 0.68)
       ..lineTo(size.width, size.height)
       ..close();
     canvas.drawPath(path, Paint()..color = const Color(0xFF7B61FF));

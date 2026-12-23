@@ -1,3 +1,16 @@
+## 5.8.0 — 6 Photo Themes
+
+- Rohit ki 6 reference photos jaise naye complete-UI themes: PicaVerse
+  (neela-gulabi glossy avatar), VidDown Yellow (peela-kaala hard shadow),
+  Neon Buttons (kaale par cyan-violet-pink glow), Focus Glass (aurora
+  frosted sheesha), Zenith (safed-violet saaf dashboard), Neo-Brutal
+  Collections (cream, kaali border, folder tab).
+- Har theme mein poora home badalta hai — background effect, card shape,
+  nav style, radius, shadow/glow, typography aur animation sab alag;
+  sirf rang nahi. Kul 33 themes (24 complete-UI).
+- Purana peela neo-brutal theme ab 'Neo-Brutal Yellow' naam se hai
+  (saved theme waisa hi rahega).
+
 ## 5.7.0 — Download Network Auto-Retry Fix
 
 - LibrePods jaisi download net atke par fail ho jaati thi: ab connection

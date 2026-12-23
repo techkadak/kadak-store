@@ -184,9 +184,9 @@ void main() {
     }
   });
 
-  test('27 themes, Neon Lime default hai', () {
-    expect(KadakThemes.all.length, 27);
-    expect(KadakThemes.completeUiThemes.length, 18);
+  test('33 themes, Neon Lime default hai', () {
+    expect(KadakThemes.all.length, 33);
+    expect(KadakThemes.completeUiThemes.length, 24);
     expect(KadakThemes.classicThemes.length, 9);
     final def = KadakThemes.byId('neon-lime');
     expect(def.name, 'Neon Lime');
@@ -200,6 +200,12 @@ void main() {
       'pirate-blue',
       'cursed-purple',
       'titan-red',
+      'picaverse',
+      'viddown-yellow',
+      'neon-buttons',
+      'focus-glass',
+      'zenith',
+      'neo-brutal-collections',
     ]) {
       expect(KadakThemes.byId(id).completeUi, isTrue, reason: id);
     }
