@@ -111,7 +111,17 @@ class DownloadTask {
 /// bachi rehti hai aur resume wahi se aage badhta hai.
 class DownloadManager extends ChangeNotifier {
   DownloadManager({Dio? dio, this.onPersist, this.downloadDirectoryProvider})
-    : _dio = dio ?? Dio();
+    : _dio =
+          dio ??
+          Dio(
+            BaseOptions(
+              connectTimeout: const Duration(seconds: 20),
+              headers: {
+                'User-Agent': 'KadakStore/5.7 (Android; Tech Kadak)',
+                'Accept': 'application/vnd.android.package-archive, */*',
+              },
+            ),
+          );
 
   final Dio _dio;
   final Future<Directory> Function()? downloadDirectoryProvider;
@@ -384,6 +394,7 @@ class DownloadManager extends ChangeNotifier {
       version: app.latestVersion,
       totalBytes: app.apkSizeBytes,
       iconUrl: app.iconUrl,
+      expectedSha256: app.apkSha256,
       forceFresh: forceFresh,
     );
   }
@@ -553,6 +564,8 @@ class DownloadManager extends ChangeNotifier {
     if (forceFresh) await deleteFile();
 
     var freshRestartUsed = false;
+    var networkRetries = 0;
+    const maxNetworkRetries = 3;
     while (true) {
       var existing = 0;
       if (await file.exists()) existing = await file.length();
@@ -621,14 +634,30 @@ class DownloadManager extends ChangeNotifier {
       var lastBytes = existing;
       var lastMs = 0;
       String? restartReason;
+      String? networkRetryReason;
+      // Net atke (chunk aana band) toh hamesha latka na rahe — 45s
+      // khamoshi par cancel karke partial se dobara resume hota hai.
+      Timer? stallTimer;
+      void armStallTimer() {
+        stallTimer?.cancel();
+        stallTimer = Timer(const Duration(seconds: 45), () {
+          if (isCurrent()) token.cancel('stall');
+        });
+      }
 
+      armStallTimer();
       try {
         final response = await _dio.get<ResponseBody>(
           task.url,
           options: Options(
             responseType: ResponseType.stream,
-            headers: existing > 0 ? {'Range': 'bytes=$existing-'} : null,
+            headers: {
+              'User-Agent': 'KadakStore/5.7 (Android; Tech Kadak)',
+              'Accept': 'application/vnd.android.package-archive, */*',
+              if (existing > 0) 'Range': 'bytes=$existing-',
+            },
             followRedirects: true,
+            maxRedirects: 8,
           ),
           cancelToken: token,
         );
@@ -683,6 +712,7 @@ class DownloadManager extends ChangeNotifier {
             await for (final chunk in body.stream) {
               if (!isCurrent()) break;
               sink.add(chunk);
+              armStallTimer();
               task.downloadedBytes += chunk.length;
               final nowMs = stopwatch.elapsedMilliseconds;
               if (nowMs - lastMs >= 500) {
@@ -703,12 +733,16 @@ class DownloadManager extends ChangeNotifier {
 
           final written = await file.exists() ? await file.length() : 0;
           if (expectedWritten != null && written < expectedWritten) {
-            task.status = DownloadStatus.failed;
-            task.failureReason = 'incomplete';
-            task.error =
-                'Download adhoora raha ($written / $expectedWritten '
-                'bytes). Retry dabao, wahi se aage badhega.';
-            task.speedBytesPerSecond = 0;
+            if (networkRetries < maxNetworkRetries) {
+              networkRetryReason = 'incomplete';
+            } else {
+              task.status = DownloadStatus.failed;
+              task.failureReason = 'incomplete';
+              task.error =
+                  'Download adhoora raha ($written / $expectedWritten '
+                  'bytes). Retry dabao, wahi se aage badhega.';
+              task.speedBytesPerSecond = 0;
+            }
           } else if (expectedWritten != null && written > expectedWritten) {
             restartReason = 'size_mismatch';
           } else {
@@ -732,23 +766,41 @@ class DownloadManager extends ChangeNotifier {
         }
       } on DioException catch (e) {
         if (!isCurrent()) return;
-        if (CancelToken.isCancel(e)) {
-          if (task.status == DownloadStatus.downloading) {
-            task.status = DownloadStatus.paused;
-          }
-          task.speedBytesPerSecond = 0;
-        } else if (e.response?.statusCode == 416 && existing > 0) {
+        final code = e.response?.statusCode;
+        final isStall = CancelToken.isCancel(e);
+        if (code == 416 && existing > 0) {
           // Range file se aage ka hai — purani file saaf karke fresh.
           restartReason = 'range_mismatch';
+        }
+        final isNetwork =
+            restartReason == null &&
+            (isStall ||
+            e.type == DioExceptionType.connectionError ||
+            e.type == DioExceptionType.connectionTimeout ||
+            e.type == DioExceptionType.receiveTimeout ||
+            e.type == DioExceptionType.sendTimeout ||
+            code == 408 ||
+            code == 429 ||
+            (code != null && code >= 500));
+        if (isNetwork && networkRetries < maxNetworkRetries) {
+          // Net atka/gira toh haar nahi — partial file se khud resume.
+          networkRetryReason = isStall ? 'stall' : 'network';
+        } else if (isStall) {
+          task.status = DownloadStatus.failed;
+          task.failureReason = 'stall';
+          task.error =
+              'Internet bahut slow/atka hua hai, download aage nahi '
+              'badh raha. Net theek karke Retry dabao — partial file '
+              'se hi aage badhega.';
+          task.speedBytesPerSecond = 0;
         } else {
           task.status = DownloadStatus.failed;
-          final code = e.response?.statusCode;
           task.failureReason = code != null ? 'http_$code' : 'network';
           task.error = code != null
               ? 'Server ne download roka (HTTP $code). Thodi der baad '
                     'Retry karo; phir bhi na ho toh Official Page se lo.'
-              : 'Download fail hua. Internet check karke Retry karo — '
-                    'partial file se hi aage badhega.';
+              : 'Download fail hua (${e.type.name}). Internet check '
+                    'karke Retry karo — partial file se hi aage badhega.';
           task.speedBytesPerSecond = 0;
           AppLogger.error('Download fail ${task.slug}', e);
         }
@@ -761,6 +813,20 @@ class DownloadManager extends ChangeNotifier {
         AppLogger.error('Download fail ${task.slug}', e);
       }
 
+      stallTimer?.cancel();
+      if (networkRetryReason != null && isCurrent()) {
+        networkRetries++;
+        task.status = DownloadStatus.downloading;
+        task.error =
+            'Connection atka, dobara try kar raha hoon '
+            '($networkRetries/$maxNetworkRetries)…';
+        task.speedBytesPerSecond = 0;
+        notifyListeners();
+        await _persist();
+        await Future<void>.delayed(Duration(seconds: 2 * networkRetries));
+        if (!isCurrent()) return;
+        continue;
+      }
       if (restartReason != null && isCurrent()) {
         // Galat file hamesha delete. Ek baar khud saaf download dobara;
         // dusri baar wajah screen par, Retry bhi fresh hi karega.

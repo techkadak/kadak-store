@@ -99,9 +99,10 @@ List<int> _zipBytes(Map<String, List<int>> entries) {
 }
 
 class _FakeAdapter implements HttpClientAdapter {
-  _FakeAdapter(this.fullBytes, {this.range416 = false});
+  _FakeAdapter(this.fullBytes, {this.range416 = false, this.failFirst = 0});
   final List<int> fullBytes;
   final bool range416;
+  int failFirst;
   final List<String?> ranges = [];
 
   @override
@@ -112,6 +113,14 @@ class _FakeAdapter implements HttpClientAdapter {
   ) async {
     final range = options.headers['Range'] as String?;
     ranges.add(range);
+    if (failFirst > 0) {
+      failFirst--;
+      throw DioException(
+        requestOptions: options,
+        type: DioExceptionType.connectionError,
+        error: 'net gira (test)',
+      );
+    }
     if (range != null && range416) {
       return ResponseBody.fromString('', 416);
     }
@@ -697,5 +706,35 @@ void main() {
     await _waitDone(task);
     expect(task.status, DownloadStatus.completed);
     expect(adapter.ranges, ['bytes=20-', null]);
+  });
+
+  test('Net gire toh khud dobara try karke complete', () async {
+    final dir = await Directory.systemTemp.createTemp('kadak_retry');
+    addTearDown(() => dir.delete(recursive: true));
+    final bytes = _zipBytes({'AndroidManifest.xml': List.filled(30, 3)});
+    const url = 'https://example.com/librepods.apk';
+    final adapter = _FakeAdapter(bytes, failFirst: 2);
+    final dio = Dio()..httpClientAdapter = adapter;
+    final manager = DownloadManager(
+      dio: dio,
+      downloadDirectoryProvider: () async => dir,
+    );
+    final task = manager.startTask(
+      slug: 'librepods',
+      name: 'LibrePods',
+      url: url,
+      version: '1.0.4',
+      totalBytes: bytes.length,
+      expectedSha256: sha256.convert(bytes).toString(),
+    );
+    for (var i = 0; i < 1000; i++) {
+      if (task.status == DownloadStatus.completed ||
+          task.status == DownloadStatus.failed) {
+        break;
+      }
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+    }
+    expect(task.status, DownloadStatus.completed);
+    expect(adapter.ranges.length, 3);
   });
 }

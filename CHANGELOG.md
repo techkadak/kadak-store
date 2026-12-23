@@ -1,3 +1,13 @@
+## 5.7.0 — Download Network Auto-Retry Fix
+
+- LibrePods jaisi download net atke par fail ho jaati thi: ab connection
+  error/timeout/stall (45s khamoshi)/adhoora download par app khud 3 baar
+  partial file se resume karke dobara try karta hai.
+- Download request par Kadak Store User-Agent, 20s connect timeout,
+  redirect limit 8; fail ho toh wajah (HTTP code / error type) screen par.
+- Catalog ka sha256 ab download validation mein use hota hai.
+- 0 bytes par "Size nahi diya" ki jagah "0 MB" dikhta hai.
+
 ## 5.6.0 — Homepage Exact Order Restructure
 
 - Home sections exact order: Header, Welcome Hero (Hi Rohit / Discover Something New + 4 shortcuts), Today's Featured App, Rauba Bhai carousel (har slide headline/subtitle), Search, Categories (Apps/Games/Tools/More, asal counts), Latest Updates ticker, Trending Apps (ranked cards), New & Updated Apps, Recently Added.

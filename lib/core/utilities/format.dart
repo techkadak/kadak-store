@@ -1,5 +1,6 @@
 String formatBytes(int? bytes) {
-  if (bytes == null || bytes <= 0) return 'Size nahi diya';
+  if (bytes == null) return 'Size nahi diya';
+  if (bytes <= 0) return '0 MB';
   const units = ['B', 'KB', 'MB', 'GB'];
   var value = bytes.toDouble();
   var unit = 0;

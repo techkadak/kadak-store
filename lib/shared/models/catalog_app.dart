@@ -32,6 +32,7 @@ class CatalogApp {
     this.websiteUrl,
     this.features = const [],
     this.whatsNew,
+    this.apkSha256,
   });
 
   final String slug;
@@ -69,6 +70,7 @@ class CatalogApp {
   final String? websiteUrl;
   final List<String> features;
   final String? whatsNew;
+  final String? apkSha256;
 
   String get developerLabel =>
       developer ??
@@ -193,6 +195,10 @@ class CatalogApp {
       repo: sn('repo'),
       apkUrl: apk,
       apkSizeBytes: (json['apkSizeBytes'] as num?)?.toInt(),
+      apkSha256: () {
+        final v = sn('sha256')?.toLowerCase();
+        return (v != null && RegExp(r'^[0-9a-f]{64}$').hasMatch(v)) ? v : null;
+      }(),
       latestVersion: sn('latestVersion'),
       developer: firstSn(['developer', 'developerName', 'author', 'publisher']),
       screenshots: strList([
