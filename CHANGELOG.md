@@ -1,3 +1,17 @@
+## 5.5.0 — Premium Neon Home Redesign
+
+- Home reference style: Kadak Store header (Store neon), Hi Rohit
+  greeting + Rauba Bhai artwork, Today's Picks / Trending /
+  Collections / All Categories quick tiles.
+- TODAY'S APP banner asal catalog app ke saath — naam, version,
+  tagline aur Get App button jo asal download shuru karta hai.
+- Search pill, Apps / Games / Tools / More category cards asal
+  counts ke saath (Wallpapers section nahi hai), Latest Update
+  ticker asal app naam/version ke saath.
+- New & Updated Apps premium dark-glass neon cards: asal icon,
+  naam, version chip, description, Download button, pehle card par
+  crown. Fake rating/downloads nahi, har button asal kaam karta hai.
+
 ## 5.4.0 — Update Download Corrupt File Fix
 
 - Asal wajah fix: har version ki download file ab alag naam par jaati

@@ -9,7 +9,10 @@ import 'package:kadak_store/features/downloads/download_experience.dart';
 import 'package:kadak_store/features/downloads/download_manager.dart';
 import 'package:kadak_store/features/downloads/update_popup.dart';
 import 'package:kadak_store/features/downloads/update_service.dart';
+import 'package:kadak_store/features/home/home_screen.dart';
 import 'package:kadak_store/features/settings/settings_screen.dart';
+import 'package:kadak_store/shared/models/catalog_app.dart';
+import 'package:kadak_store/shared/providers/app_providers.dart';
 import 'package:kadak_store/features/social/follow_like_popup.dart';
 import 'package:kadak_store/shared/widgets/cards/card_animation.dart';
 import 'package:kadak_store/shared/widgets/effects/kadak_effects.dart';
@@ -416,5 +419,58 @@ void main() {
       'assets/banners/rauba-bhai-4.jpg',
       'assets/banners/rauba-bhai-5.jpg',
     ]);
+  });
+
+  testWidgets('Home reference sections bina overflow, Wallpapers nahi', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    await tester.binding.setSurfaceSize(const Size(390, 844));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    CatalogApp app(String slug, String name) => CatalogApp(
+      slug: slug,
+      name: name,
+      category: 'Tools',
+      tag: 'Kaam ka app',
+      description: 'Asal description jo card par dikhegi.',
+      limit: '',
+      guide: const [],
+      iconUrl: null,
+      emoji: '📱',
+      dateAdded: '2026-12-23',
+      trending: true,
+      link: 'https://example.com/$slug',
+      repo: 'owner/$slug',
+      apkUrl: 'https://example.com/$slug.apk',
+      apkSizeBytes: 1024,
+      latestVersion: '1.0.0',
+    );
+    final catalog = Catalog(
+      generatedAt: '2026-12-23',
+      apps: [app('alpha', 'Alpha'), app('beta', 'Beta')],
+    );
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          catalogProvider.overrideWith((ref) async => catalog),
+          downloadManagerProvider.overrideWith((ref) => DownloadManager()),
+        ],
+        child: const MaterialApp(home: HomeScreen()),
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(find.text('Hi Rohit 👋'), findsOneWidget);
+    expect(find.text("Today's Picks"), findsOneWidget);
+    expect(find.text("🔥 TODAY'S APP"), findsOneWidget);
+    expect(find.text('Get App'), findsOneWidget);
+    for (var i = 0; i < 6; i++) {
+      await tester.drag(find.byType(ListView).first, const Offset(0, -500));
+      await tester.pump(const Duration(milliseconds: 120));
+      if (find.text('Download').evaluate().isNotEmpty) break;
+    }
+    expect(find.text('Download'), findsWidgets);
+    expect(find.text('Wallpapers'), findsNothing);
+    expect(tester.takeException(), isNull);
   });
 }
