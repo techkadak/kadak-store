@@ -12,7 +12,7 @@ class Preferences {
   static Future<Preferences> load() async =>
       Preferences(await SharedPreferences.getInstance());
 
-  String get themeId => _prefs.getString('themeId') ?? 'neon-dark';
+  String get themeId => _prefs.getString('themeId') ?? 'neon-lime';
   Future<void> setThemeId(String id) => _prefs.setString('themeId', id);
 
   String? get downloadStyle => _prefs.getString('downloadStyle');

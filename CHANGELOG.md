@@ -1,5 +1,14 @@
 # Changelog
 
+## 4.5.0 — Reference Home, 6 Nav Styles, Follow Popup
+
+- 🏠 Reference home — Hi Rohit, search pill, New Apps ticker, Today's Highlight hero, 6 tiles, Today's New Apps cards, Trending banner
+- 🎨 Naye themes — Neon Lime (default), Retro Pixel, Liquid Glass, Rainbow, Ninja Orange, Pirate Blue, Cursed Purple, Titan Red (original mascot, copyrighted art nahi)
+- 🧭 Navigation Bar ke 6 styles — Neon Glass, Liquid Glass, Anime, Pixel Retro, Minimal iOS, Cyberpunk; live preview, turant apply, save rehta hai
+- 💌 Follow & Like popup har fresh launch par 3D flip ke saath, 6 theme designs, YouTube/Instagram/Telegram asal link
+- 🖥️ Platform filter — All/Android/PC/Games, platform badge, PC par Available on PC + official page, APK button nahi
+- 📚 Home sections — Editor Picks, Android Apps, PC Software (asal catalog data hi)
+
 ## 4.4.0 — 10 Complete UI Themes + 5-5 Style Options
 
 - 🎨 10 reference-style themes — Pastel Travel, Neo-Brutal Doodle, Teal Glass, Cream Burgundy Shop, Cream Gold Glass, Lime Finance, Neo-Brutal Collections, Lime Cartoon, Lavender Study, Retro Coffee

@@ -57,7 +57,10 @@ class AppDetailsScreen extends ConsumerWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(app.name, style: text.headlineSmall),
-                        Text(app.category, style: text.bodyMedium),
+                        Text(
+                          '${app.category} • ${app.platformLabel}',
+                          style: text.bodyMedium,
+                        ),
                         if (app.latestVersion != null)
                           Text(
                             'Version ${app.latestVersion}',
@@ -133,14 +136,32 @@ class _InlineDownload extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    if (!app.hasDirectApk) {
-      return FilledButton.icon(
-        onPressed: () => launchUrl(
-          Uri.parse(app.downloadUrl),
-          mode: LaunchMode.externalApplication,
-        ),
-        icon: const Icon(Icons.download),
-        label: const Text('Official Page se Download'),
+    // PC-only app par APK button kabhi nahi — official page hi rasta hai.
+    if (app.pcOnly || !app.hasDirectApk) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (app.pcOnly) ...[
+            Text(
+              'Available on PC',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                color: tokens.accent,
+                fontWeight: FontWeight.w900,
+                fontSize: 16,
+              ),
+            ),
+            const SizedBox(height: 10),
+          ],
+          FilledButton.icon(
+            onPressed: () => launchUrl(
+              Uri.parse(app.link.isNotEmpty ? app.link : app.downloadUrl),
+              mode: LaunchMode.externalApplication,
+            ),
+            icon: const Icon(Icons.open_in_new),
+            label: const Text('Official Page Kholo'),
+          ),
+        ],
       );
     }
     final manager = ref.watch(downloadManagerProvider);

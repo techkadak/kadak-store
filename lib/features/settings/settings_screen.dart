@@ -415,7 +415,7 @@ class _StyleSelectors extends ConsumerWidget {
           onSelect: (o) => update(settings.copyWith(downloadStyle: o)),
         ),
         selector<KadakNavChoice>(
-          title: 'Navigation Bar (5 styles)',
+          title: 'Navigation Bar Style (6 styles)',
           options: KadakNavChoice.values,
           selected: settings.navChoice,
           label: (o) => o.label,
@@ -434,6 +434,16 @@ class _StyleSelectors extends ConsumerWidget {
             ),
           ),
           onSelect: (o) => update(settings.copyWith(navChoice: o)),
+        ),
+        Padding(
+          padding: const EdgeInsets.only(bottom: 8),
+          child: Text(
+            'Theme ke hisaab se suggested: '
+            '${KadakBottomNav.suggestedFor(tokens).label} — '
+            'Theme Default chuno toh wahi lagega, apni pasand chuno '
+            'toh woh hamesha rahegi.',
+            style: text.bodySmall,
+          ),
         ),
         selector<KadakHeadlineStyle>(
           title: 'Headline Style (5 styles)',

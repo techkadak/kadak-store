@@ -82,13 +82,16 @@ class CompactAppCard extends StatelessWidget {
                       runSpacing: KadakSpacing.xs,
                       children: [
                         KadakBadge(label: app.category, tokens: tokens),
+                        KadakBadge(label: app.platformLabel, tokens: tokens),
                         if (app.latestVersion != null)
                           KadakBadge(
                             label: 'v${app.latestVersion}',
                             tokens: tokens,
                           ),
                         KadakBadge(
-                          label: app.hasDirectApk
+                          label: app.pcOnly
+                              ? 'Available on PC'
+                              : app.hasDirectApk
                               ? 'Direct APK • ${formatBytes(app.apkSizeBytes)}'
                               : 'Official page',
                           tokens: tokens,

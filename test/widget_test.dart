@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:kadak_store/design_system/themes/theme_builder.dart';
 import 'package:kadak_store/design_system/tokens/kadak_tokens.dart';
 import 'package:kadak_store/features/settings/settings_screen.dart';
+import 'package:kadak_store/features/social/follow_like_popup.dart';
 import 'package:kadak_store/shared/widgets/navigation/kadak_bottom_nav.dart';
 import 'package:kadak_store/shared/widgets/progress/download_animation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -90,10 +91,51 @@ void main() {
     );
     await tester.pump();
     expect(find.text('Complete UI Themes'), findsOneWidget);
-    expect(find.text('Neo-Brutal Collections'), findsWidgets);
-    await tester.tap(find.text('Neo-Brutal Collections').first);
+    expect(find.text('Neon Lime'), findsWidgets);
+    await tester.tap(find.byType(PageView).first);
     await tester.pumpAndSettle();
-    expect(find.text('Apply Theme'), findsOneWidget);
+    expect(find.text('Applied Hai'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Follow popup flip se khulta hai, Maybe Later se band, '
+      'session mein dobara nahi', (tester) async {
+    FollowLikePopupController.resetForTest();
+    await tester.binding.setSurfaceSize(const Size(390, 844));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    late BuildContext ctx;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Builder(
+          builder: (context) {
+            ctx = context;
+            return const Scaffold(body: Text('Home'));
+          },
+        ),
+      ),
+    );
+    final shown = FollowLikePopupController.showIfNeeded(
+      ctx,
+      tokens: KadakThemes.neonLime,
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 700));
+    expect(find.text('Maybe Later'), findsOneWidget);
+    expect(find.text('Subscribe on YouTube'), findsOneWidget);
+    expect(find.text('Follow on Instagram'), findsOneWidget);
+    expect(find.text('Join Telegram'), findsOneWidget);
+    await tester.tap(find.text('Maybe Later'));
+    await tester.pumpAndSettle();
+    expect(await shown, isTrue);
+    expect(find.text('Maybe Later'), findsNothing);
+    // Usi session mein dobara nahi khulta.
+    expect(
+      await FollowLikePopupController.showIfNeeded(
+        ctx,
+        tokens: KadakThemes.neonLime,
+      ),
+      isFalse,
+    );
     expect(tester.takeException(), isNull);
   });
 }

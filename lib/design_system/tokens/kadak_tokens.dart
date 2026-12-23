@@ -207,23 +207,32 @@ enum KadakDownloadStyle {
   );
 }
 
-/// 5 navigation bar styles — theme default ke alawa.
+/// 6 navigation bar variants (reference sheet hisaab) + theme default.
 enum KadakNavChoice {
   themeDefault('Theme Default', 'Jo theme chuna, waisa nav'),
-  floatingPill('Floating Pill', 'Tairta hua gol pill bar'),
-  fullBar('Full Bar', 'Kinare se kinare seedha bar'),
-  glassDock('Glass Dock', 'Blur wala sheeshe ka dock'),
-  brutalBlock('Brutal Block', 'Kaala border, hard shadow block'),
-  centerCircle('Center Circle', 'Beech mein bada gol button');
+  neonGlass('Neon Glass', 'Default Tech Kadak neon pill'),
+  liquidGlass('Liquid Glass', 'Modern fluid sheesha'),
+  anime('Anime Style', 'Character theme cloud icons'),
+  pixelRetro('Pixel Retro', '8-bit gaming chaukor bar'),
+  minimalIos('Minimal iOS', 'Clean safed elegant bar'),
+  cyberpunk('Cyberpunk', 'Futuristic neon HUD bar');
 
   const KadakNavChoice(this.label, this.description);
   final String label;
   final String description;
 
-  static KadakNavChoice byId(String? id) => values.firstWhere(
-    (v) => v.name == id,
-    orElse: () => KadakNavChoice.themeDefault,
-  );
+  static KadakNavChoice byId(String? id) => switch (id) {
+    // Purane saved choices naye variants par map — setting toote nahi.
+    'floatingPill' => KadakNavChoice.neonGlass,
+    'glassDock' => KadakNavChoice.liquidGlass,
+    'brutalBlock' => KadakNavChoice.pixelRetro,
+    'centerCircle' => KadakNavChoice.anime,
+    'fullBar' => KadakNavChoice.minimalIos,
+    _ => values.firstWhere(
+      (v) => v.name == id,
+      orElse: () => KadakNavChoice.themeDefault,
+    ),
+  };
 }
 
 /// 5 headline styles — section headings par lagte hain.

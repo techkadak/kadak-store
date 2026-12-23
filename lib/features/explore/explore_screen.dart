@@ -25,6 +25,7 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
   final _search = TextEditingController();
   String _query = '';
   String? _category;
+  String _platform = 'all';
   Map<String, int> _previousRanks = const {};
   bool _snapshotLoaded = false;
 
@@ -68,7 +69,14 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
             _loadSnapshot(catalog);
             final q = _query.trim().toLowerCase();
             final searching = q.isNotEmpty;
+            bool platformOk(CatalogApp a) => switch (_platform) {
+              'android' => a.isAndroid,
+              'pc' => a.isPc,
+              'games' => a.isGame,
+              _ => true,
+            };
             final results = catalog.apps.where((a) {
+              if (!platformOk(a)) return false;
               if (!searching) return false;
               return a.name.toLowerCase().contains(q) ||
                   a.category.toLowerCase().contains(q) ||
@@ -95,7 +103,63 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
                   tokens: tokens,
                   onChanged: (v) => setState(() => _query = v),
                 ),
-                const SizedBox(height: 20),
+                const SizedBox(height: 14),
+                SizedBox(
+                  height: 42,
+                  child: ListView(
+                    scrollDirection: Axis.horizontal,
+                    children: [
+                      for (final (id, label, icon) in const [
+                        ('all', 'All', Icons.apps),
+                        ('android', 'Android', Icons.android),
+                        ('pc', 'PC', Icons.computer),
+                        ('games', 'Games', Icons.sports_esports),
+                      ]) ...[
+                        ChoiceChip(
+                          avatar: Icon(icon, size: 17),
+                          label: Text(label),
+                          selected: _platform == id,
+                          onSelected: (_) => setState(() => _platform = id),
+                        ),
+                        const SizedBox(width: 8),
+                      ],
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 16),
+                if (!searching && _platform != 'all') ...[
+                  KadakSectionHeader(
+                    title: switch (_platform) {
+                      'android' => 'Android Apps',
+                      'pc' => 'PC Software',
+                      _ => 'Games',
+                    },
+                    subtitle:
+                        '${catalog.apps.where(platformOk).length} asal catalog se',
+                    icon: Icons.filter_list,
+                    tokens: tokens,
+                  ),
+                  const SizedBox(height: 12),
+                  if (catalog.apps.where(platformOk).isEmpty)
+                    EmptyState(
+                      tokens: tokens,
+                      title: 'Abhi ismein kuch nahi hai',
+                      message:
+                          'Catalog mein asal listing aate hi yahan dikhegi.',
+                    )
+                  else
+                    for (final app
+                        in catalog.apps.where(platformOk).take(12)) ...[
+                      CompactAppCard(
+                        app: app,
+                        tokens: tokens,
+                        isNew: catalog.isNewToday(app),
+                        onTap: () => context.push('/app/${app.slug}'),
+                      ),
+                      const SizedBox(height: 10),
+                    ],
+                  const SizedBox(height: 14),
+                ],
                 if (searching) ...[
                   KadakSectionHeader(
                     title: 'Results',
@@ -438,10 +502,12 @@ class AppListScreen extends ConsumerWidget {
       'Mod/crack nahi — open-source customization apps hi hain',
     ),
     'daily' => ('Daily Updates', 'Fresh apps, every day.'),
+    'pc' => ('PC Software', 'Official page se download hoga'),
+    'collections' => ('Collections', 'Tumhare save kiye hue apps'),
     _ => ('Saare Apps', 'Asal catalog se'),
   };
 
-  List<CatalogApp> _apps(Catalog catalog) {
+  List<CatalogApp> _apps(Catalog catalog, Set<String> bookmarks) {
     bool has(CatalogApp a, List<String> words) {
       final hay = '${a.category} ${a.tag} ${a.name}'.toLowerCase();
       return words.any(hay.contains);
@@ -466,6 +532,9 @@ class AppListScreen extends ConsumerWidget {
             )
             .toList(),
       'daily' => catalog.dailyUpdates,
+      'pc' => catalog.pcApps,
+      'collections' =>
+        catalog.apps.where((a) => bookmarks.contains(a.slug)).toList(),
       _ => catalog.apps,
     };
   }
@@ -487,7 +556,7 @@ class AppListScreen extends ConsumerWidget {
           onAction: () => ref.invalidate(catalogProvider),
         ),
         data: (catalog) {
-          final apps = _apps(catalog);
+          final apps = _apps(catalog, ref.watch(bookmarksProvider));
           if (apps.isEmpty) {
             return EmptyState(
               tokens: tokens,

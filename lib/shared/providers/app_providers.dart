@@ -20,7 +20,7 @@ final catalogProvider = FutureProvider<Catalog>(
 
 class ThemeNotifier extends StateNotifier<KadakTokens> {
   ThemeNotifier(this._ref, {KadakTokens? initial})
-    : super(initial ?? KadakThemes.neonDark) {
+    : super(initial ?? KadakThemes.neonLime) {
     if (initial == null) _restore();
   }
   final Ref _ref;

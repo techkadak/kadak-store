@@ -56,16 +56,25 @@ void main() {
     }
   });
 
-  test('19 themes, Kadak Pink default pink/magenta hai', () {
-    expect(KadakThemes.all.length, 19);
-    expect(KadakThemes.completeUiThemes.length, 10);
+  test('27 themes, Neon Lime default hai', () {
+    expect(KadakThemes.all.length, 27);
+    expect(KadakThemes.completeUiThemes.length, 18);
     expect(KadakThemes.classicThemes.length, 9);
-    final def = KadakThemes.byId('neon-dark');
-    expect(def.name, 'Kadak Pink');
-    expect(def.background, const Color(0xFF050409));
-    expect(def.accent, const Color(0xFFF044B5));
-    expect(def.accentSecondary, const Color(0xFFA83BDA));
-    expect(KadakThemes.byId('galat-id').id, 'neon-dark');
+    final def = KadakThemes.byId('neon-lime');
+    expect(def.name, 'Neon Lime');
+    expect(def.accent, const Color(0xFFB6FF00));
+    expect(KadakThemes.byId('galat-id').id, 'neon-lime');
+    for (final id in [
+      'retro-pixel-sunset',
+      'liquid-glass-blue',
+      'rainbow-neon',
+      'ninja-orange',
+      'pirate-blue',
+      'cursed-purple',
+      'titan-red',
+    ]) {
+      expect(KadakThemes.byId(id).completeUi, isTrue, reason: id);
+    }
   });
 
   test('10 complete themes — har ek ki alag UI identity hai', () {
@@ -78,7 +87,7 @@ void main() {
               '${t.cardRadius}/${t.buttonRadius}/${t.hardShadow}',
         )
         .toSet();
-    expect(identities.length, greaterThanOrEqualTo(9));
+    expect(identities.length, greaterThanOrEqualTo(10));
     for (final t in KadakThemes.completeUiThemes) {
       expect(t.completeUi, isTrue, reason: t.id);
       expect(t.description, isNotEmpty, reason: t.id);
@@ -96,12 +105,62 @@ void main() {
   test('5-5 style options — download, nav, headline', () {
     expect(KadakDownloadStyle.values.length, 5);
     expect(KadakHeadlineStyle.values.length, 5);
-    // Theme default + 5 nav styles.
-    expect(KadakNavChoice.values.length, 6);
+    // Theme default + 6 nav variants.
+    expect(KadakNavChoice.values.length, 7);
     expect(KadakDownloadStyle.byId('rocket'), KadakDownloadStyle.rocket);
     expect(KadakDownloadStyle.byId('galat'), KadakDownloadStyle.cube3d);
-    expect(KadakNavChoice.byId('centerCircle'), KadakNavChoice.centerCircle);
+    expect(KadakNavChoice.byId('cyberpunk'), KadakNavChoice.cyberpunk);
+    // Purani saved choice naye variant par map hoti hai.
+    expect(KadakNavChoice.byId('glassDock'), KadakNavChoice.liquidGlass);
     expect(KadakHeadlineStyle.byId('marker'), KadakHeadlineStyle.marker);
+  });
+
+  test('Platform — PC asal field se, APK wala Android', () {
+    final catalog = Catalog.fromJson({
+      'generatedAt': '2026-12-23',
+      'apps': [
+        {
+          'slug': 'pc-tool',
+          'name': 'PC Tool',
+          'category': 'Utilities',
+          'tag': 'Windows tool',
+          'description': 'Desc',
+          'limit': '',
+          'guide': <String>[],
+          'iconUrl': null,
+          'emoji': '🖥️',
+          'dateAdded': '2026-12-23',
+          'trending': false,
+          'link': 'https://example.com/pc',
+          'repo': null,
+          'apkUrl': null,
+          'apkSizeBytes': null,
+          'latestVersion': null,
+          'platform': 'windows',
+        },
+        {
+          'slug': 'droid',
+          'name': 'Droid',
+          'category': 'Utilities',
+          'tag': 'tag',
+          'description': 'Desc',
+          'limit': '',
+          'guide': <String>[],
+          'iconUrl': null,
+          'emoji': '📱',
+          'dateAdded': '2026-12-23',
+          'trending': false,
+          'link': 'https://example.com',
+          'repo': null,
+          'apkUrl': 'https://example.com/app.apk',
+          'apkSizeBytes': 1000,
+          'latestVersion': '1.0.0',
+        },
+      ],
+    });
+    expect(catalog.pcApps.map((a) => a.slug), ['pc-tool']);
+    expect(catalog.pcApps.first.pcOnly, isTrue);
+    expect(catalog.androidApps.map((a) => a.slug), ['droid']);
   });
 
   test('Catalog parse — fake field nahi banta', () {

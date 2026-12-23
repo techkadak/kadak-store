@@ -18,6 +18,7 @@ class CatalogApp {
     required this.apkUrl,
     required this.apkSizeBytes,
     required this.latestVersion,
+    this.platforms = const {'android'},
   });
 
   final String slug;
@@ -37,6 +38,25 @@ class CatalogApp {
   final int? apkSizeBytes;
   final String? latestVersion;
 
+  /// Asal platform — catalog field se, warna APK/category se andaza.
+  /// 'android' / 'pc' — fake PC listing kabhi nahi banti.
+  final Set<String> platforms;
+  bool get isAndroid => platforms.contains('android');
+  bool get isPc => platforms.contains('pc');
+  bool get pcOnly => isPc && !isAndroid;
+  bool get isGame {
+    final hay = '$category $tag $name'.toLowerCase();
+    return hay.contains('game') ||
+        hay.contains('gaming') ||
+        hay.contains('emulator');
+  }
+
+  String get platformLabel => isAndroid && isPc
+      ? 'Android + PC'
+      : isPc
+      ? 'PC'
+      : 'Android';
+
   bool get hasDirectApk => apkUrl != null && apkUrl!.isNotEmpty;
   String get downloadUrl => hasDirectApk ? apkUrl! : link;
 
@@ -47,7 +67,45 @@ class CatalogApp {
       return (v == null || v.isEmpty) ? null : v;
     }
 
+    final apk = sn('apkUrl');
+    final hay = '${s('category')} ${s('tag')} ${s('name')} ${s('description')}'
+        .toLowerCase();
+    final rawPlatforms = <String>{};
+    for (final key in ['platform', 'platforms', 'os']) {
+      final v = json[key];
+      if (v is String) rawPlatforms.add(v.toLowerCase());
+      if (v is List) {
+        rawPlatforms.addAll(v.map((e) => e.toString().toLowerCase()));
+      }
+    }
+    final platforms = <String>{};
+    if (rawPlatforms.any((e) => e.contains('android'))) {
+      platforms.add('android');
+    }
+    if (rawPlatforms.any(
+      (e) =>
+          e.contains('pc') ||
+          e.contains('windows') ||
+          e.contains('linux') ||
+          e.contains('mac') ||
+          e.contains('desktop'),
+    )) {
+      platforms.add('pc');
+    }
+    if (platforms.isEmpty) {
+      if (apk != null) platforms.add('android');
+      if (hay.contains('windows') ||
+          hay.contains('linux') ||
+          hay.contains('macos') ||
+          hay.contains('desktop') ||
+          hay.contains(' pc ') ||
+          s('category').toLowerCase() == 'pc') {
+        platforms.add('pc');
+      }
+      if (platforms.isEmpty) platforms.add('android');
+    }
     return CatalogApp(
+      platforms: platforms,
       slug: s('slug'),
       name: s('name'),
       category: s('category').isEmpty ? 'Apps' : s('category'),
@@ -63,7 +121,7 @@ class CatalogApp {
       trending: json['trending'] == true,
       link: s('link'),
       repo: sn('repo'),
-      apkUrl: sn('apkUrl'),
+      apkUrl: apk,
       apkSizeBytes: (json['apkSizeBytes'] as num?)?.toInt(),
       latestVersion: sn('latestVersion'),
     );
@@ -217,6 +275,14 @@ extension CatalogDiscovery on Catalog {
   }
 
   List<CatalogApp> get trendingApps => apps.where((a) => a.trending).toList();
+
+  List<CatalogApp> get androidApps => apps.where((a) => a.isAndroid).toList();
+  List<CatalogApp> get pcApps => apps.where((a) => a.isPc).toList();
+  List<CatalogApp> get gameApps => apps.where((a) => a.isGame).toList();
+
+  /// Editor Picks — asal signals wali ranking ke top apps.
+  List<CatalogApp> get editorPicks =>
+      leaderboard(limit: 6).map((r) => r.app).toList();
 
   /// Category ke asal app counts — chart ke liye.
   Map<String, int> get categoryCounts {

@@ -12,7 +12,9 @@ import '../../features/downloads/my_apps_screen.dart';
 import '../../features/explore/explore_screen.dart';
 import '../../features/home/home_screen.dart';
 import '../../features/onboarding/onboarding_screens.dart';
+import '../../features/downloads/download_manager.dart';
 import '../../features/settings/settings_screen.dart';
+import '../../features/social/follow_like_popup.dart';
 import '../../features/wallpapers/wallpaper_screen.dart';
 import '../../shared/providers/app_providers.dart';
 import '../../shared/widgets/navigation/kadak_bottom_nav.dart';
@@ -38,18 +40,41 @@ final appRouter = GoRouter(
         createMode: state.uri.queryParameters['mode'] == 'create',
       ),
     ),
-    ShellRoute(
-      builder: (context, state, child) =>
-          InstallResumeWatcher(child: _Shell(child: child)),
-      routes: [
-        GoRoute(path: '/apps', builder: (_, _) => const HomeScreen()),
-        GoRoute(path: '/explore', builder: (_, _) => const ExploreScreen()),
-        GoRoute(
-          path: '/categories',
-          builder: (_, _) => const CategoriesScreen(),
+    StatefulShellRoute.indexedStack(
+      builder: (context, state, navigationShell) =>
+          InstallResumeWatcher(child: _Shell(shell: navigationShell)),
+      branches: [
+        StatefulShellBranch(
+          routes: [
+            GoRoute(path: '/apps', builder: (_, _) => const HomeScreen()),
+          ],
         ),
-        GoRoute(path: '/my-apps', builder: (_, _) => const MyAppsScreen()),
-        GoRoute(path: '/settings', builder: (_, _) => const SettingsScreen()),
+        StatefulShellBranch(
+          routes: [
+            GoRoute(path: '/explore', builder: (_, _) => const ExploreScreen()),
+          ],
+        ),
+        StatefulShellBranch(
+          routes: [
+            GoRoute(
+              path: '/categories',
+              builder: (_, _) => const CategoriesScreen(),
+            ),
+          ],
+        ),
+        StatefulShellBranch(
+          routes: [
+            GoRoute(path: '/my-apps', builder: (_, _) => const MyAppsScreen()),
+          ],
+        ),
+        StatefulShellBranch(
+          routes: [
+            GoRoute(
+              path: '/settings',
+              builder: (_, _) => const SettingsScreen(),
+            ),
+          ],
+        ),
       ],
     ),
     GoRoute(
@@ -74,34 +99,66 @@ final appRouter = GoRouter(
   ),
 );
 
-class _Shell extends ConsumerWidget {
-  const _Shell({required this.child});
-  final Widget child;
+/// 5-tab shell — har tab ka state preserve (indexedStack), back dabane
+/// par pehle Home, Home par back matlab app band. Fresh launch par
+/// Follow & Like popup ek baar, splash/onboarding/auth ke baad hi.
+class _Shell extends ConsumerStatefulWidget {
+  const _Shell({required this.shell});
+  final StatefulNavigationShell shell;
 
-  static const _paths = [
-    '/apps',
-    '/explore',
-    '/categories',
-    '/my-apps',
-    '/settings',
-  ];
+  @override
+  ConsumerState<_Shell> createState() => _ShellState();
+}
 
-  int _index(BuildContext context) {
-    final location = GoRouterState.of(context).uri.path;
-    final i = _paths.indexWhere((p) => location.startsWith(p));
-    return i < 0 ? 0 : i;
+class _ShellState extends ConsumerState<_Shell> {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      await Future<void>.delayed(const Duration(milliseconds: 700));
+      if (!mounted) return;
+      final settings = ref.read(settingsProvider);
+      final reduceMotion =
+          settings.reduceMotion || MediaQuery.disableAnimationsOf(context);
+      await FollowLikePopupController.showIfNeeded(
+        context,
+        tokens: ref.read(themeProvider),
+        reduceMotion: reduceMotion,
+      );
+    });
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final tokens = ref.watch(themeProvider);
-    return Scaffold(
-      body: child,
-      bottomNavigationBar: KadakBottomNav(
-        tokens: tokens,
-        choice: ref.watch(settingsProvider).navChoice,
-        selectedIndex: _index(context),
-        onSelected: (i) => context.go(_paths[i]),
+    final settings = ref.watch(settingsProvider);
+    final downloads = ref.watch(downloadManagerProvider);
+    final active = downloads.tasks
+        .where(
+          (t) =>
+              t.status == DownloadStatus.downloading ||
+              t.status == DownloadStatus.preparing ||
+              t.status == DownloadStatus.queued,
+        )
+        .length;
+    final index = widget.shell.currentIndex;
+    return PopScope(
+      canPop: index == 0,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && index != 0) widget.shell.goBranch(0);
+      },
+      child: Scaffold(
+        body: widget.shell,
+        bottomNavigationBar: KadakBottomNav(
+          tokens: tokens,
+          choice: settings.navChoice,
+          reduceMotion:
+              settings.reduceMotion || MediaQuery.disableAnimationsOf(context),
+          badges: {if (active > 0) 3: active},
+          selectedIndex: index,
+          onSelected: (i) =>
+              widget.shell.goBranch(i, initialLocation: i == index),
+        ),
       ),
     );
   }
