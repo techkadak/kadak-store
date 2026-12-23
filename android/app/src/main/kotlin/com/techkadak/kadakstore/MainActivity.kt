@@ -51,10 +51,28 @@ class MainActivity : FlutterActivity() {
     }
 
     private fun installApk(path: String): Boolean {
+        val file = File(path)
+        if (!file.exists() || file.length() == 0L) return false
+        if (!canRequestInstall()) return false
+        // Pehle seedha file se, woh fail ho (FileProvider root mismatch —
+        // documents folder file_paths mein nahi tha, isliye 2-3 click par
+        // bhi installer nahi khulta tha) toh cache mein copy karke.
+        return openInstaller(file) || run {
+            try {
+                val dir = File(cacheDir, "install").apply { mkdirs() }
+                val copy = File(dir, file.name)
+                file.inputStream().use { input ->
+                    copy.outputStream().use { input.copyTo(it) }
+                }
+                openInstaller(copy)
+            } catch (e: Exception) {
+                false
+            }
+        }
+    }
+
+    private fun openInstaller(file: File): Boolean {
         return try {
-            val file = File(path)
-            if (!file.exists() || file.length() == 0L) return false
-            if (!canRequestInstall()) return false
             val uri = FileProvider.getUriForFile(
                 this,
                 "$packageName.fileprovider",
@@ -63,12 +81,11 @@ class MainActivity : FlutterActivity() {
             val intent = Intent(Intent.ACTION_VIEW).apply {
                 setDataAndType(uri, "application/vnd.android.package-archive")
                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                clipData = android.content.ClipData.newRawUri("", uri)
             }
             startActivity(intent)
             true
         } catch (e: Exception) {
-            // Installer na khule toh Dart ko false mile, button dead na lage.
             false
         }
     }

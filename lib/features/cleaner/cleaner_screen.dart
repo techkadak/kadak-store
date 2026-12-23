@@ -7,6 +7,7 @@ import 'package:path_provider/path_provider.dart';
 import '../../core/utilities/format.dart';
 import '../../design_system/tokens/kadak_tokens.dart';
 import '../../shared/providers/app_providers.dart';
+import '../downloads/download_manager.dart';
 
 /// Kadak Cleaner — sirf apni app cache, asal size, confirm ke baad delete.
 /// User ki photo/video/document kabhi nahi chhuta.
@@ -61,6 +62,14 @@ class _CleanerScreenState extends ConsumerState<CleanerScreen> {
   @override
   Widget build(BuildContext context) {
     final tokens = ref.watch(themeProvider);
+    final downloads = ref.watch(downloadManagerProvider);
+    final completed = downloads.tasks
+        .where((t) => t.status == DownloadStatus.completed)
+        .toList();
+    final completedBytes = completed.fold<int>(
+      0,
+      (sum, t) => sum + t.downloadedBytes,
+    );
     final text = Theme.of(context).textTheme;
     return Scaffold(
       body: SafeArea(
@@ -128,6 +137,74 @@ class _CleanerScreenState extends ConsumerState<CleanerScreen> {
                     },
               icon: Icon(Icons.cleaning_services, color: tokens.error),
               label: const Text('Cache Saaf Karo'),
+            ),
+            const SizedBox(height: KadakSpacing.xl),
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(KadakSpacing.lg),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('Completed Downloads', style: text.titleMedium),
+                    const SizedBox(height: KadakSpacing.sm),
+                    Text(
+                      completed.isEmpty
+                          ? 'Koi completed download nahi hai'
+                          : '${completed.length} download • '
+                                '${formatBytes(completedBytes)}',
+                      style: text.bodyMedium,
+                    ),
+                    const SizedBox(height: KadakSpacing.sm),
+                    Text(
+                      'Sirf Kadak Store se download ki gayi APK files '
+                      'hategi. Install ho chuke apps par koi asar nahi.',
+                      style: text.bodySmall,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: KadakSpacing.md),
+            OutlinedButton.icon(
+              onPressed: completed.isEmpty
+                  ? null
+                  : () async {
+                      final ok = await showDialog<bool>(
+                        context: context,
+                        builder: (context) => AlertDialog(
+                          title: const Text('Downloads saaf karein?'),
+                          content: Text(
+                            '${completed.length} completed download ki '
+                            'APK files (${formatBytes(completedBytes)}) '
+                            'delete hongi.',
+                          ),
+                          actions: [
+                            TextButton(
+                              onPressed: () => Navigator.pop(context, false),
+                              child: const Text('Nahi'),
+                            ),
+                            FilledButton(
+                              onPressed: () => Navigator.pop(context, true),
+                              child: const Text('Haan, saaf karo'),
+                            ),
+                          ],
+                        ),
+                      );
+                      if (ok == true) {
+                        final count = await downloads.clearCompleted();
+                        if (context.mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text(
+                                '$count completed download saaf ho gaye ✅',
+                              ),
+                            ),
+                          );
+                        }
+                      }
+                    },
+              icon: Icon(Icons.delete_sweep, color: tokens.error),
+              label: const Text('Completed Downloads Saaf Karo'),
             ),
           ],
         ),

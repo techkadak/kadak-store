@@ -166,7 +166,10 @@ class DownloadManager extends ChangeNotifier {
   }
 
   Future<File> _fileFor(DownloadTask task) async {
-    final dir = await getApplicationDocumentsDirectory();
+    // Support directory (files/) — file_paths.xml ke files-path se match
+    // karta hai, isliye FileProvider installer ko URI de pata hai.
+    // Documents folder (app_flutter/) root mismatch se install fail hota tha.
+    final dir = await getApplicationSupportDirectory();
     final downloads = Directory('${dir.path}/downloads');
     if (!await downloads.exists()) await downloads.create(recursive: true);
     final safe = task.slug.replaceAll(RegExp(r'[^a-zA-Z0-9_-]'), '_');
@@ -263,6 +266,30 @@ class DownloadManager extends ChangeNotifier {
     tasks.remove(task);
     notifyListeners();
     await _persist();
+  }
+
+  /// Completed downloads ki APK files + records saaf karo (Cleaner).
+  /// Sirf Kadak Store ke apne download folder ki files; user ki koi
+  /// file nahi chhuti. Kitne records hate, woh return hota hai.
+  Future<int> clearCompleted() async {
+    final completed = tasks
+        .where((t) => t.status == DownloadStatus.completed)
+        .toList();
+    for (final task in completed) {
+      final path = task.filePath;
+      if (path != null && path.isNotEmpty) {
+        try {
+          final file = File(path);
+          if (await file.exists()) await file.delete();
+        } catch (_) {}
+      }
+      tasks.remove(task);
+    }
+    if (completed.isNotEmpty) {
+      notifyListeners();
+      await _persist();
+    }
+    return completed.length;
   }
 
   Future<void> _run(DownloadTask task) async {

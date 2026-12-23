@@ -380,4 +380,33 @@ void main() {
     // ab woh failed banti hai taaki Retry/Redownload dikhe.
     expect(manager.tasks.single.status, DownloadStatus.failed);
   });
+
+  test('Cleaner clearCompleted — sirf completed hate, file bhi', () async {
+    final dir = await Directory.systemTemp.createTemp('kadak_cleaner');
+    final apk = File('${dir.path}/done.apk');
+    await apk.writeAsBytes([1, 2, 3]);
+    final manager = DownloadManager();
+    manager.tasks.addAll([
+      DownloadTask(
+        slug: 'done',
+        name: 'Done',
+        url: 'https://example.com/done.apk',
+        status: DownloadStatus.completed,
+        downloadedBytes: 3,
+        totalBytes: 3,
+        filePath: apk.path,
+      ),
+      DownloadTask(
+        slug: 'paused',
+        name: 'Paused',
+        url: 'https://example.com/paused.apk',
+        status: DownloadStatus.paused,
+      ),
+    ]);
+    final count = await manager.clearCompleted();
+    expect(count, 1);
+    expect(manager.tasks.single.slug, 'paused');
+    expect(await apk.exists(), isFalse);
+    await dir.delete(recursive: true);
+  });
 }

@@ -1,3 +1,10 @@
+## 5.0.0 — Install Fix + Source Pack Merge
+
+- 🔧 Install ek click par khulega — asal wajah mili: download file documents folder mein thi jahan se Android installer ko permission nahi milti thi, isliye 2-3 click par bhi kuch nahi hota tha. Ab file sahi folder mein jaati hai, purani file ho toh cache copy se installer khulta hai, aur ek automatic retry bhi hai
+- 💬 Installer phir bhi na khule toh wajah aur agla step screen par dikhega
+- 🧹 Kadak Cleaner mein completed downloads saaf karne ka option — asal count/size, confirm ke baad sirf Kadak Store ki APK files hategi
+- 📦 Bheji gayi complete source zip audit karke merge ki — baaki features pehle se behtar maujood the, fake sample catalog aur bhari design images nahi li
+
 ## 4.9.0 — Social Popup Patch Review
 
 - 🔍 Bheji gayi social popup zip safety-check ki — koi secret/malicious code nahi, lekin code purana duplicate tha aur compile bug bhi tha, isliye poora copy nahi kiya

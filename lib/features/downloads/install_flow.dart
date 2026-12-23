@@ -65,13 +65,20 @@ Future<bool> installWithPermission(
   manager.setInstallInProgress(true);
   try {
     if (await InstallerChannel.canInstall()) {
-      final opened = await InstallerChannel.installApk(filePath!);
+      var opened = await InstallerChannel.installApk(filePath!);
+      if (!opened) {
+        // Ek automatic retry — user ko 2-3 baar click na karna pade.
+        await Future<void>.delayed(const Duration(milliseconds: 500));
+        opened = await InstallerChannel.installApk(filePath);
+      }
       if (context.mounted) {
         _snack(
           context,
           opened
               ? 'Android installer khul raha hai…'
-              : 'Installer nahi khula. Install button phir dabao.',
+              : 'Installer nahi khula. Wajah: phone ne APK file tak '
+                    'pahunch roki. App band karke phir kholo aur Install '
+                    'dabao; phir bhi na ho toh Dobara Download karo.',
         );
       }
       return opened;
